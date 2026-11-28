@@ -2366,6 +2366,10 @@ html body.site-white-theme #aiChatModal .aiChatClose{
   }
 })();
 </script>
+<style>
+#updateToolsContent{max-height:0;opacity:0;transform:translateY(-10px);overflow:hidden;pointer-events:none;transition:max-height .85s cubic-bezier(.22,.61,.36,1),opacity .5s ease,transform .65s ease}
+#updateToolsContent.expanded{max-height:2400px;opacity:1;transform:translateY(0);pointer-events:auto}
+</style>
 </head>
 <body>
 <nav id="bottomNav" aria-label="მთავარი მენიუ">
@@ -2608,8 +2612,8 @@ html body.site-white-theme #aiChatModal .aiChatClose{
 <button type="button" class="backgroundColorBtn black" id="backgroundBlackBtn" onclick="setSiteBackground('black')" aria-label="შავი ფონი" title="შავი"> </button>
 </div>
 </div>
-<button type="button" class="backupBtn neonControlled" id="toggleUpdateToolsBtn" style="width:100%;margin:14px 0" onclick="const p=document.getElementById('updateToolsContent');p.style.display=p.style.display==='none'?'block':'none'">⚙️ განახლების მართვა</button>
-<div id="updateToolsContent" style="display:none">
+<button type="button" class="backupBtn neonControlled" id="toggleUpdateToolsBtn" style="width:100%;margin:14px 0" aria-expanded="false" aria-controls="updateToolsContent" onclick="const p=document.getElementById('updateToolsContent');const opened=p.classList.toggle('expanded');this.setAttribute('aria-expanded',opened?'true':'false')">⚙️ განახლების მართვა</button>
+<div id="updateToolsContent">
 <div class="section neonControlled" id="websiteUpdateSection">
 <h2>🔄 საიტის განახლება</h2>
 <div class="tools">
