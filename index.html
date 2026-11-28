@@ -2608,6 +2608,8 @@ html body.site-white-theme #aiChatModal .aiChatClose{
 <button type="button" class="backgroundColorBtn black" id="backgroundBlackBtn" onclick="setSiteBackground('black')" aria-label="შავი ფონი" title="შავი"> </button>
 </div>
 </div>
+<button type="button" class="backupBtn neonControlled" id="toggleUpdateToolsBtn" style="width:100%;margin:14px 0" onclick="const p=document.getElementById('updateToolsContent');p.style.display=p.style.display==='none'?'block':'none'">⚙️ განახლების მართვა</button>
+<div id="updateToolsContent" style="display:none">
 <div class="section neonControlled" id="websiteUpdateSection">
 <h2>🔄 საიტის განახლება</h2>
 <div class="tools">
@@ -2627,6 +2629,7 @@ html body.site-white-theme #aiChatModal .aiChatClose{
 <button type="button" class="backupBtn neonControlled" id="workerFileBtn" onclick="handleWorkerFileButton()">📁 აირჩიე worker.js</button>
 </div>
 <div class="meta" style="margin-top:12px">ატვირთე worker.js GitHub-ის იმავე Repository-ში. გამოიყენება იგივე Repository / Token.</div>
+</div>
 </div>
 </div>
 
