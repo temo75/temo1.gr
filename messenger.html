@@ -55,7 +55,64 @@ h2{font-size:16px;margin:0 0 12px}.createRow{display:flex;gap:7px;margin-bottom:
 /* Friends list panel: remove frame and make its surface transparent */
 .layout>section.panel:first-child{border-color:transparent;background:transparent;box-shadow:none}
 #contacts .personRow,#allUsers .personRow{background:rgba(7,17,23,.28);border-color:rgba(32,59,75,.35)}
-.photoLightbox{position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.96);display:flex;align-items:center;justify-content:center;padding:16px;touch-action:none;overflow:hidden}.photoLightbox img{display:block;max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;border:0;border-radius:20px;overflow:hidden;transform:translate(0,0) scale(1);will-change:transform;user-select:none;-webkit-user-drag:none}.photoLightboxActions{position:absolute;top:max(22px,env(safe-area-inset-top));right:22px;display:flex;gap:18px;z-index:2}.photoLightboxActions button{width:auto;height:auto;min-width:0;min-height:0;display:grid;place-items:center;padding:5px;border:0;border-radius:0;background:transparent;color:#ff9f43;box-shadow:none;backdrop-filter:none}.photoLightboxActions svg{width:25px;height:25px}.photoSaveModal{position:fixed;inset:0;z-index:100001;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(0,0,0,.58);backdrop-filter:blur(7px)}.photoSaveCard{width:min(330px,100%);padding:25px 22px 20px;border-radius:27px;text-align:center;color:#fff;background:linear-gradient(145deg,#3b70d8 0%,#7654d8 48%,#d85b9b 100%);box-shadow:0 18px 55px #0009;border:1px solid #ffffff55}.photoSaveIcon{width:68px;height:68px;margin:0 auto 14px;border-radius:22px;display:grid;place-items:center;background:linear-gradient(145deg,#ffffff55,#ffffff18);box-shadow:inset 0 1px 1px #ffffff66}.photoSaveIcon svg{width:34px;height:34px}.photoSaveTitle{font-size:20px;font-weight:800;letter-spacing:.2px}.photoSaveName{margin-top:7px;font-size:13px;color:#ffffffc9}.photoSaveButtons{display:flex;gap:10px;margin-top:24px}.photoSaveButtons button{flex:1;min-height:44px;border:1px solid #ffffff66;border-radius:14px;font-size:14px;font-weight:750;color:#fff;background:#ffffff24}.photoSaveButtons .photoSaveConfirm{background:linear-gradient(110deg,#ffb347,#ff6b6b);border:0;color:#24152a;box-shadow:0 5px 15px #351c4b55}.photoSaveButtons button:disabled{opacity:.65}</style>
+.photoLightbox{position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.96);display:flex;align-items:center;justify-content:center;padding:16px;touch-action:none;overflow:hidden}.photoLightbox img{display:block;max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain;border:0;border-radius:20px;overflow:hidden;transform:translate(0,0) scale(1);will-change:transform;user-select:none;-webkit-user-drag:none}.photoLightboxActions{position:absolute;top:max(22px,env(safe-area-inset-top));right:22px;display:flex;gap:18px;z-index:2}.photoLightboxActions button{width:auto;height:auto;min-width:0;min-height:0;display:grid;place-items:center;padding:5px;border:0;border-radius:0;background:transparent;color:#ff9f43;box-shadow:none;backdrop-filter:none}.photoLightboxActions svg{width:25px;height:25px}.photoSaveModal{position:fixed;inset:0;z-index:100001;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(0,0,0,.58);backdrop-filter:blur(7px)}.photoSaveCard{width:min(330px,100%);padding:25px 22px 20px;border-radius:27px;text-align:center;color:#fff;background:linear-gradient(145deg,#3b70d8 0%,#7654d8 48%,#d85b9b 100%);box-shadow:0 18px 55px #0009;border:1px solid #ffffff55}.photoSaveIcon{width:68px;height:68px;margin:0 auto 14px;border-radius:22px;display:grid;place-items:center;background:linear-gradient(145deg,#ffffff55,#ffffff18);box-shadow:inset 0 1px 1px #ffffff66}.photoSaveIcon svg{width:34px;height:34px}.photoSaveTitle{font-size:20px;font-weight:800;letter-spacing:.2px}.photoSaveName{margin-top:7px;font-size:13px;color:#ffffffc9}.photoSaveButtons{display:flex;gap:10px;margin-top:24px}.photoSaveButtons button{flex:1;min-height:44px;border:1px solid #ffffff66;border-radius:14px;font-size:14px;font-weight:750;color:#fff;background:#ffffff24}.photoSaveButtons .photoSaveConfirm{background:linear-gradient(110deg,#ffb347,#ff6b6b);border:0;color:#24152a;box-shadow:0 5px 15px #351c4b55}.photoSaveButtons button:disabled{opacity:.65}
+/* TEMO Messenger — immersive full-screen video call */
+#videoCall{
+ position:fixed!important;inset:0!important;width:100vw!important;height:100dvh!important;
+ min-height:100vh;background:#000!important;z-index:9999!important;
+ display:none;align-items:stretch!important;justify-content:stretch!important;padding:0!important;
+}
+#videoCall.show{display:flex!important}
+#videoCall .videoBox{
+ position:relative;width:100%!important;height:100%!important;max-width:none!important;
+ min-height:100%!important;margin:0!important;padding:0!important;border:0!important;
+ border-radius:0!important;background:#000!important;box-shadow:none!important;
+ display:flex;flex-direction:column;overflow:hidden;
+}
+#videoCall #videoTitle{
+ position:absolute;z-index:3;top:calc(12px + env(safe-area-inset-top));left:16px;right:16px;
+ margin:0;padding:12px 16px;color:#fff;font-size:18px;font-weight:700;
+ text-shadow:0 2px 10px #000;background:linear-gradient(180deg,rgba(0,0,0,.5),transparent);
+ pointer-events:none;
+}
+#videoCall #videoStage{position:absolute;inset:0;width:100%;height:100%;background:#000}
+#videoCall #remoteVideo{
+ display:block;width:100%!important;height:100%!important;max-height:none!important;
+ border:0!important;border-radius:0!important;object-fit:cover;background:#000;
+}
+#videoCall #localVideo{
+ position:absolute!important;z-index:4;right:16px!important;
+ bottom:calc(112px + env(safe-area-inset-bottom))!important;
+ width:29vw!important;max-width:148px!important;min-width:94px;
+ aspect-ratio:3/4;height:auto!important;object-fit:cover;
+ background:#17242b;border:2px solid rgba(255,255,255,.85)!important;
+ border-radius:18px!important;box-shadow:0 6px 24px rgba(0,0,0,.45);
+}
+#videoCall .videoControls{
+ position:absolute;z-index:5;left:0;right:0;bottom:0;
+ display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap;
+ margin:0!important;padding:18px 16px calc(22px + env(safe-area-inset-bottom))!important;
+ background:linear-gradient(0deg,rgba(0,0,0,.88),rgba(0,0,0,.42),transparent);
+}
+#videoCall .videoControls button{
+ min-width:58px;min-height:58px;border:1px solid rgba(255,255,255,.18);
+ border-radius:50%;background:rgba(40,55,65,.88);color:#fff;
+ box-shadow:0 4px 16px rgba(0,0,0,.28);font-size:22px;
+}
+#videoCall .videoControls button.danger{
+ min-width:150px;border:0;border-radius:32px;background:#e53945;
+ font-size:17px;font-weight:700;
+}
+#videoCall .videoControls button.primary{
+ min-width:150px;border:0;border-radius:32px;background:#16a765;
+ font-size:17px;font-weight:700;
+}
+@media(max-width:420px){
+ #videoCall .videoControls{gap:10px}
+ #videoCall .videoControls button{min-width:54px;min-height:54px}
+}
+
+</style>
 <script>
 (function(){
   if(location.hostname==='temo75.github.io'){
