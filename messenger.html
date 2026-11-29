@@ -478,11 +478,40 @@ function stopRingtone(){
 }
 const videoBox=$('videoCall'),remoteVideo=$('remoteVideo'),localVideo=$('localVideo');
 function showVideo(title){$('videoTitle').textContent=title;videoBox.classList.add('show')}
+let activeCameraFacing='user',cameraSwitchBusy=false,lastPreviewTap=0;
 async function startMedia(){
  if(!navigator.mediaDevices?.getUserMedia)throw new Error('კამერა/მიკროფონი მიუწვდომელია. გახსენი საიტი HTTPS-ით.');
- localStream=await navigator.mediaDevices.getUserMedia({video:true,audio:true});
+ activeCameraFacing='user';
+ localStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'user'}},audio:true});
  localVideo.srcObject=localStream;
+ localVideo.play().catch(()=>{});
 }
+async function toggleCallCamera(){
+ if(cameraSwitchBusy||!localStream)return;
+ cameraSwitchBusy=true;
+ const nextFacing=activeCameraFacing==='user'?'environment':'user';
+ try{
+  const fresh=await navigator.mediaDevices.getUserMedia({video:{facingMode:{exact:nextFacing}},audio:false});
+  const nextTrack=fresh.getVideoTracks()[0];
+  if(!nextTrack)throw new Error('კამერა ვერ ჩაირთო');
+  const oldTrack=localStream.getVideoTracks()[0];
+  const sender=pc?.getSenders().find(x=>x.track?.kind==='video');
+  if(sender)await sender.replaceTrack(nextTrack);
+  if(oldTrack){localStream.removeTrack(oldTrack);oldTrack.stop()}
+  localStream.addTrack(nextTrack);
+  localVideo.srcObject=localStream;
+  await localVideo.play().catch(()=>{});
+  activeCameraFacing=nextFacing;
+ }catch(e){
+  showStatus(nextFacing==='environment'?'უკანა კამერა მიუწვდომელია':'წინა კამერა მიუწვდომელია');
+ }finally{cameraSwitchBusy=false}
+}
+localVideo.addEventListener('click',()=>{
+ const now=Date.now();
+ if(now-lastPreviewTap<380){lastPreviewTap=0;toggleCallCamera()}
+ else lastPreviewTap=now;
+});
+localVideo.addEventListener('dblclick',e=>{e.preventDefault();lastPreviewTap=0;toggleCallCamera()});
 function makePeer(){
  pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'}]});
  localStream.getTracks().forEach(t=>pc.addTrack(t,localStream));
