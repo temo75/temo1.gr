@@ -6337,11 +6337,17 @@ html body.site-white-theme .small.edit { border-color:#2999df !important; }
 (function(){
   /* One internal order for both Swipe and the four visible buttons. */
   const NAV=['mainPage','settingsPage','userManagementPage','walletPage','notesPage'];
-  let sx=0,sy=0,dx=0,tracking=false,locked=false,refreshPull=false;\n  let refreshHint=null;
+  let sx=0,sy=0,dx=0,tracking=false,locked=false,refreshPull=false;
+  let refreshHint=null;
   let current=null,next=null,currentIndex=-1;
 
   const LOCK=8;
-  const THRESHOLD=60;\n  const REFRESH_THRESHOLD=85;\n  function getRefreshHint(){\n    if(!refreshHint)refreshHint={textContent:'',style:{transform:''}};\n    return refreshHint;\n  }
+  const THRESHOLD=60;
+  const REFRESH_THRESHOLD=85;
+  function getRefreshHint(){
+    if(!refreshHint)refreshHint={textContent:'',style:{transform:''}};
+    return refreshHint;
+  }
 
   function pages(){
     return NAV.map(id=>document.getElementById(id)).filter(Boolean);
