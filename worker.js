@@ -480,6 +480,56 @@ export default {
         return new Response(JSON.stringify({ ok: true, sent, failed }), { status: 200, headers: corsHeaders });
       }
 
+      if (action === "push-friend-request") {
+        const userId = String(body.userId || "").trim();
+        const targetId = String(body.targetId || "").trim();
+        if (!allowedOrigins.has(requestOrigin)) return new Response(JSON.stringify({ ok: false, error: "Origin not allowed" }), { status: 403, headers: corsHeaders });
+        if (!userId || !targetId || userId === targetId) return new Response(JSON.stringify({ ok: false, error: "Invalid friend request notification" }), { status: 400, headers: corsHeaders });
+        let sessionData;
+        try {
+          if (!body.sessionToken || !env.FIREBASE_BRIDGE) throw new Error("Session verifier unavailable");
+          const response = await env.FIREBASE_BRIDGE.fetch(new Request("https://firebase-bridge.internal/", {
+            method: "POST", headers: { "Content-Type": "application/json", "Origin": "https://temo1.gr" },
+            body: JSON.stringify({ action: "session", sessionToken: String(body.sessionToken) })
+          }));
+          sessionData = await response.json().catch(() => null);
+          if (!response.ok || !sessionData?.user || String(sessionData.user.id) !== userId || sessionData.user.blocked === true) {
+            return new Response(JSON.stringify({ ok: false, error: "Authentication required" }), { status: 401, headers: corsHeaders });
+          }
+        } catch (_) {
+          return new Response(JSON.stringify({ ok: false, error: "Push authentication unavailable" }), { status: 503, headers: corsHeaders });
+        }
+        if (!env.VAPID_PRIVATE_JWK) return new Response(JSON.stringify({ ok: false, error: "Push key is not configured" }), { status: 503, headers: corsHeaders });
+        const all = await pfget("/pushSubscriptions", env) || {};
+        const recipientKey = pkey(targetId);
+        const entries = Object.entries(all[recipientKey] || {}).filter(([key, sub]) => sub?.endpoint && sub?.keys?.p256dh && sub?.keys?.auth);
+        let sent = 0, failed = 0;
+        const seen = new Set();
+        for (const [key, sub] of entries) {
+          const endpoint = String(sub.endpoint || "");
+          if (!endpoint || seen.has(endpoint)) continue;
+          seen.add(endpoint);
+          try {
+            const response = await sendPush(sub, {
+              title: String(sessionData.user.name || "TEMO"),
+              body: "გთხოვთ დავმეგობრდეთ",
+              icon: "https://temo1.gr/push-friend.svg",
+              badge: "https://temo1.gr/badge-T.svg",
+              tag: "temo-friend-request-" + userId,
+              renotify: false,
+              requireInteraction: true,
+              url: "https://temo1.gr/messenger.html?friendRequest=1#incomingRequests"
+            }, env);
+            if (response.ok) sent++;
+            else {
+              failed++;
+              if (response.status === 404 || response.status === 410) await pfput("/pushSubscriptions/" + recipientKey + "/" + key, null, env);
+            }
+          } catch (_) { failed++; }
+        }
+        return new Response(JSON.stringify({ ok: true, sent, failed }), { status: 200, headers: corsHeaders });
+      }
+
       if (action === "push-video-call") {
         const userId = String(body.userId || "").trim();
         const targetId = String(body.targetId || "").trim();
