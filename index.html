@@ -6341,7 +6341,7 @@ html body.site-white-theme .small.edit { border-color:#2999df !important; }
   let current=null,next=null,currentIndex=-1;
 
   const LOCK=8;
-  const THRESHOLD=60;\n  const REFRESH_THRESHOLD=85;\n  function getRefreshHint(){\n    if(refreshHint)return refreshHint;\n    refreshHint=document.createElement('div');\n    refreshHint.textContent='↓ ჩამოწიე განახლებისთვის';\n    refreshHint.style.cssText='position:fixed;top:calc(8px + env(safe-area-inset-top));left:50%;transform:translate(-50%,-70px);z-index:100500;padding:9px 15px;border-radius:22px;background:#172b38;color:#8fdcff;font:600 13px Arial;box-shadow:0 3px 14px #0006;transition:transform .15s;pointer-events:none;white-space:nowrap';\n    document.body.appendChild(refreshHint);return refreshHint;\n  }
+  const THRESHOLD=60;\n  const REFRESH_THRESHOLD=85;\n  function getRefreshHint(){\n    if(refreshHint)return refreshHint;\n    refreshHint=document.createElement('div');\n    refreshHint.textContent='↓ ჩამოწიე განახლებისთვის';\n    refreshHint.style.cssText='display:none!important';\n    document.body.appendChild(refreshHint);return refreshHint;\n  }
 
   function pages(){
     return NAV.map(id=>document.getElementById(id)).filter(Boolean);
