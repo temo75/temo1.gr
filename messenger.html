@@ -471,6 +471,7 @@ $('directText').addEventListener('input',()=>{const el=$('directText');el.style.
 $('profileVideo').onclick=beginVideo;
 let activeCall=null,pc=null,localStream=null,callPoll=null,callPushTimer=null,callPushBusy=false,incomingPoll=null,incomingCheckBusy=false,callSide='',seenCandidates=new Set(),remoteReady=false;
 let ringAudio=null,ringOscillator=null,ringGain=null,ringTimer=null,ringPulse=false;
+let signatureNodes=[],signatureTimer=null;
 function unlockRingAudio(){
  try{
   const AudioContextClass=window.AudioContext||window.webkitAudioContext;
@@ -509,9 +510,49 @@ async function startRingtone(){
 }
 function stopRingtone(){
  if(ringTimer){clearInterval(ringTimer);ringTimer=null}
+ if(signatureTimer){clearInterval(signatureTimer);signatureTimer=null}
+ signatureNodes.forEach(node=>{try{node.stop()}catch(e){}try{node.disconnect()}catch(e){}});
+ signatureNodes=[];
  if(ringGain&&ringAudio)try{ringGain.gain.setTargetAtTime(0,ringAudio.currentTime,0.03)}catch(e){}
  if(ringOscillator){try{ringOscillator.stop()}catch(e){}try{ringOscillator.disconnect()}catch(e){}}
  ringOscillator=null;ringGain=null;ringPulse=false;
+}
+function startOutgoingSignature(){
+ try{
+  unlockRingAudio();
+  if(!ringAudio)return;
+  if(ringAudio.state==='suspended')ringAudio.resume().catch(()=>{});
+  if(signatureTimer)clearInterval(signatureTimer);
+  const playPhrase=()=>{
+   if(!ringAudio||ringAudio.state!=='running')return;
+   const base=ringAudio.currentTime+0.04;
+   const notes=[
+    [0.08,0.72,196,0.19,'warm'],
+    [0.39,0.48,293.7,0.075,'glass'],
+    [0.92,0.84,220,0.16,'warm'],
+    [1.26,0.62,369.99,0.062,'glass'],
+    [2.02,0.92,164.81,0.14,'warm'],
+    [2.38,0.72,329.63,0.055,'glass'],
+    [3.03,1.05,246.94,0.10,'air']
+   ];
+   notes.forEach(([delay,duration,hz,volume,kind])=>{
+    const osc=ringAudio.createOscillator(),gain=ringAudio.createGain();
+    osc.type=kind==='glass'?'sine':(kind==='air'?'triangle':'sine');
+    osc.frequency.setValueAtTime(hz,base+delay);
+    osc.detune.setValueAtTime(kind==='warm'?2:0,base+delay);
+    gain.gain.setValueAtTime(0,base+delay);
+    gain.gain.linearRampToValueAtTime(volume,base+delay+0.09);
+    gain.gain.setValueAtTime(volume*0.72,base+delay+0.22);
+    gain.gain.exponentialRampToValueAtTime(0.001,base+delay+duration);
+    osc.connect(gain);gain.connect(ringAudio.destination);
+    osc.start(base+delay);osc.stop(base+delay+duration+0.03);
+    signatureNodes.push(osc);
+    osc.onended=()=>{try{osc.disconnect();gain.disconnect()}catch(e){}signatureNodes=signatureNodes.filter(n=>n!==osc)};
+   });
+  };
+  playPhrase();
+  signatureTimer=setInterval(playPhrase,4700);
+ }catch(e){console.warn('TEMO signature sound:',e)}
 }
 const videoBox=$('videoCall'),remoteVideo=$('remoteVideo'),localVideo=$('localVideo'),videoStage=$('videoStage');
 function showVideo(title){$('videoTitle').textContent=title;localVideo.style.left='';localVideo.style.top='';videoStage.classList.remove('remote-live');videoBox.classList.add('show')}
@@ -650,7 +691,7 @@ async function beginVideo(){
  showVideo('კამერას ვრთავ...');
  try{
   await startMedia();activeCall=await call('callCreate',{targetId:selectedPerson.id});callSide='caller';
-  showVideo('ვურეკავ: '+selectedPerson.name);sendVideoCallPush();await sendOffer();startCallPolling();
+  showVideo('ვურეკავ: '+selectedPerson.name);startOutgoingSignature();sendVideoCallPush();await sendOffer();startCallPolling();
  }catch(e){showStatus(e.message||'ვიდეოზარი ვერ დაიწყო');await stopVideo()}
 }
 async function syncCandidates(data,side){
