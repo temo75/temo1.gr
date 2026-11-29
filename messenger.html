@@ -677,6 +677,47 @@ function setVideoAction(mode){
 setVideoAction('hangup');
 $('videoMute').onclick=()=>{if(localStream){const t=localStream.getAudioTracks()[0];if(t){t.enabled=!t.enabled;$('videoMute').classList.toggle('is-muted',!t.enabled)}}};
 $('videoCamera').onclick=()=>{if(localStream){const t=localStream.getVideoTracks()[0];if(t){t.enabled=!t.enabled;$('videoCamera').classList.toggle('is-off',!t.enabled)}}};
+
+// iPhone Safari: pull down from the top to refresh Messenger
+(()=>{
+ let startY=0,pulling=false,refreshing=false;
+ const threshold=85;
+ const indicator=document.createElement('div');
+ indicator.textContent='↓ ჩამოწიე განახლებისთვის';
+ indicator.style.cssText='position:fixed;top:calc(8px + env(safe-area-inset-top));left:50%;transform:translate(-50%,-70px);z-index:100002;padding:9px 15px;border-radius:22px;background:#172b38;color:#8fdcff;font:600 13px Arial;box-shadow:0 3px 14px #0006;transition:transform .15s;pointer-events:none;white-space:nowrap';
+ document.body.appendChild(indicator);
+ const topScrollableAtStart=target=>{
+  for(let el=target instanceof Element?target:document.body;el&&el!==document.body;el=el.parentElement){
+   const st=getComputedStyle(el);
+   if(/auto|scroll/.test(st.overflowY)&&el.scrollHeight>el.clientHeight+2&&el.scrollTop>0)return false;
+  }
+  return (document.scrollingElement?.scrollTop||window.scrollY||0)<=0;
+ };
+ document.addEventListener('touchstart',e=>{
+  if(e.touches.length!==1||refreshing)return;
+  startY=e.touches[0].clientY;
+  pulling=topScrollableAtStart(e.target);
+ },{passive:true});
+ document.addEventListener('touchmove',e=>{
+  if(!pulling||e.touches.length!==1||refreshing)return;
+  const dy=e.touches[0].clientY-startY;
+  if(dy<=0){indicator.style.transform='translate(-50%,-70px)';return}
+  if(dy>8){e.preventDefault();indicator.textContent=dy>=threshold?'↑ გაუშვი გასაახლებლად':'↓ ჩამოწიე განახლებისთვის';indicator.style.transform='translate(-50%,'+Math.min(18,dy*.35-70)+'px)'}
+ },{passive:false});
+ const finish=()=>{
+  if(!pulling)return;
+  const dy=Math.max(0,(window.__temoPullY||0)-startY);
+  pulling=false;window.__temoPullY=0;
+  indicator.style.transform='translate(-50%,-70px)';
+  if(dy>=threshold&&!refreshing){refreshing=true;indicator.textContent='იტვირთება…';indicator.style.transform='translate(-50%,18px)';location.reload()}
+ };
+ document.addEventListener('touchend',e=>{
+  if(!pulling)return;
+  window.__temoPullY=e.changedTouches?.[0]?.clientY||startY;
+  finish();
+ },{passive:true});
+ document.addEventListener('touchcancel',()=>{pulling=false;indicator.style.transform='translate(-50%,-70px)'},{passive:true});
+})();
 startIncomingPolling();
 if(location.origin==='https://temo1.gr'){
  ensureMessengerPush().catch(e=>console.warn('Messenger Push registration:',e));
