@@ -99,6 +99,16 @@ h2{font-size:16px;margin:0 0 12px}.createRow{display:flex;gap:7px;margin-bottom:
  border-radius:50%;background:rgba(40,55,65,.88);color:#fff;
  box-shadow:0 4px 16px rgba(0,0,0,.28);font-size:22px;
 }
+#videoCall .videoControls #videoMute,#videoCall .videoControls #videoCamera{
+ min-width:0!important;min-height:0!important;width:42px;height:48px;padding:4px!important;
+ border:0!important;border-radius:0!important;background:transparent!important;
+ box-shadow:none!important;color:#45bfff!important;display:grid;place-items:center;
+}
+#videoCall .videoControls #videoMute svg,#videoCall .videoControls #videoCamera svg{
+ width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:1.9;
+ stroke-linecap:round;stroke-linejoin:round;
+}
+#videoCall .videoControls #videoMute.is-muted,#videoCall .videoControls #videoCamera.is-off{opacity:.45}
 #videoCall .videoControls button.danger{
  min-width:150px;border:0;border-radius:32px;background:#e53945;
  font-size:17px;font-weight:700;
@@ -213,7 +223,7 @@ h2{font-size:16px;margin:0 0 12px}.createRow{display:flex;gap:7px;margin-bottom:
 
 
 </style>
-<div id="videoCall"><div class="videoBox"><h2 id="videoTitle">ვიდეოზარი</h2><div id="videoStage"><video id="remoteVideo" autoplay playsinline></video><video id="localVideo" autoplay muted playsinline></video></div><div class="videoControls"><button id="videoMute">🎙️</button><button id="videoCamera">📷</button><button class="danger" id="videoHangup">☎️ გათიშვა</button></div></div></div>
+<div id="videoCall"><div class="videoBox"><h2 id="videoTitle">ვიდეოზარი</h2><div id="videoStage"><video id="remoteVideo" autoplay playsinline></video><video id="localVideo" autoplay muted playsinline></video></div><div class="videoControls"><button id="videoMute" aria-label="მიკროფონი"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3m-4 0h8"/></svg></button><button id="videoCamera" aria-label="კამერა"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3l2-2h6l2 2h3a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2Z"/><circle cx="12" cy="13" r="4"/></svg></button><button class="danger" id="videoHangup">☎️ გათიშვა</button></div></div></div>
 <script>
 (()=>{
 const API='https://temo1-firebase-bridge.temo75elia.workers.dev',user=localStorage.getItem('temoWorkTrackerUser')||'',uid=localStorage.getItem('temoWorkTrackerUserId')||'';
@@ -641,8 +651,8 @@ function setVideoAction(mode){
  }
 }
 setVideoAction('hangup');
-$('videoMute').onclick=()=>{if(localStream){const t=localStream.getAudioTracks()[0];if(t){t.enabled=!t.enabled;$('videoMute').textContent=t.enabled?'🎙️':'🔇'}}};
-$('videoCamera').onclick=()=>{if(localStream){const t=localStream.getVideoTracks()[0];if(t){t.enabled=!t.enabled;$('videoCamera').textContent=t.enabled?'📷':'🚫'}}};
+$('videoMute').onclick=()=>{if(localStream){const t=localStream.getAudioTracks()[0];if(t){t.enabled=!t.enabled;$('videoMute').classList.toggle('is-muted',!t.enabled)}}};
+$('videoCamera').onclick=()=>{if(localStream){const t=localStream.getVideoTracks()[0];if(t){t.enabled=!t.enabled;$('videoCamera').classList.toggle('is-off',!t.enabled)}}};
 startIncomingPolling();
 if(location.origin==='https://temo1.gr'){
  ensureMessengerPush().catch(e=>console.warn('Messenger Push registration:',e));
