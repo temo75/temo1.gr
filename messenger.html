@@ -682,20 +682,10 @@ async function sendVideoCallPush(){
 }
 function startVideoCallPushRepeat(){
  if(callPushTimer)clearInterval(callPushTimer);
- const repeat=async()=>{
-  if(callPushBusy||!activeCall||callSide!=='caller')return;
-  callPushBusy=true;
-  try{
-   const state=await call('callGet',{callId:activeCall.id});
-   if(state.status==='ended'||state.answer){
-    clearInterval(callPushTimer);callPushTimer=null;return;
-   }
-   await sendVideoCallPush();
-  }catch(e){console.warn('Video call Push repeat:',e)}
-  finally{callPushBusy=false}
- };
- repeat();
- callPushTimer=setInterval(repeat,3000);
+ callPushTimer=null;
+ if(callPushBusy||!activeCall||callSide!=='caller')return;
+ callPushBusy=true;
+ sendVideoCallPush().finally(()=>{callPushBusy=false});
 }
 async function beginVideo(){
  if(!selectedPerson||!contacts.some(x=>x.id===selectedPerson.id))return;
