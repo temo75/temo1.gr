@@ -3101,7 +3101,7 @@ function startJobsSyncWatcher(){
   if(jobsSyncTimer)clearInterval(jobsSyncTimer);
   if(currentUser===ADMIN_USER||!currentUserId)return;
   const run=()=>{if(!document.hidden)syncJobsFromFirebase().catch(e=>console.warn('Firebase jobs sync failed:',e));};
-  jobsSyncTimer=setInterval(run,1000);
+  jobsSyncTimer=setInterval(run,15000);
   if(!jobsSyncEventsBound){
     window.addEventListener('focus',run);
     window.addEventListener('pageshow',run);
@@ -3781,7 +3781,7 @@ function startDailySyncWatcher(){
   if(dailySyncTimer)clearInterval(dailySyncTimer);
   if(!currentUserId)return;
   const run=()=>{if(!document.hidden)syncDailyFromFirebase().catch(e=>console.warn('Firebase daily sync failed:',e));};
-  dailySyncTimer=setInterval(run,1000);
+  dailySyncTimer=setInterval(run,15000);
   if(!dailySyncEventsBound){
     window.addEventListener('focus',run);
     window.addEventListener('pageshow',run);
@@ -7204,9 +7204,10 @@ function startNotesReminderWatcher(){
   if(notesSyncTimer)clearInterval(notesSyncTimer);
   notesReminderTimer=setInterval(checkNoteReminders,15000);
   notesSyncTimer=setInterval(()=>{
-    if(!currentUserId||currentUser===ADMIN_USER||editingNoteId)return;
-    loadNotes();
-  },1000);
+    if(!currentUserId||currentUser===ADMIN_USER||editingNoteId||document.hidden)return;
+    const notesPage=document.getElementById('notesPage');
+    if(notesPage&&!notesPage.classList.contains('pageHidden'))loadNotes();
+  },15000);
   window.addEventListener('online',()=>{
     if(currentUserId&&currentUser!==ADMIN_USER&&!editingNoteId&&document.visibilityState==='visible')loadNotes();
   });
