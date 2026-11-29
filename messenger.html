@@ -88,6 +88,8 @@ h2{font-size:16px;margin:0 0 12px}.createRow{display:flex;gap:7px;margin-bottom:
  background:#17242b;border:2px solid rgba(255,255,255,.85)!important;
  border-radius:18px!important;box-shadow:0 6px 24px rgba(0,0,0,.45);
 }
+#videoCall #localVideo{right:auto!important;bottom:auto!important;left:calc(100% - 164px);top:calc(100% - 290px);touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+#videoCall #localVideo.dragging{cursor:grabbing}
 #videoCall .videoControls{
  position:absolute;z-index:5;left:0;right:0;bottom:0;
  display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap;
@@ -522,6 +524,28 @@ localVideo.addEventListener('click',()=>{
  else lastPreviewTap=now;
 });
 localVideo.addEventListener('dblclick',e=>{e.preventDefault();lastPreviewTap=0;toggleCallCamera()});
+let localVideoDrag=null;
+localVideo.addEventListener('pointerdown',e=>{
+ if(e.pointerType==='mouse'&&e.button!==0)return;
+ const rect=localVideo.getBoundingClientRect();
+ localVideoDrag={id:e.pointerId,dx:e.clientX-rect.left,dy:e.clientY-rect.top};
+ localVideo.classList.add('dragging');
+ try{localVideo.setPointerCapture(e.pointerId)}catch(_){}
+ e.preventDefault();
+});
+localVideo.addEventListener('pointermove',e=>{
+ if(!localVideoDrag||localVideoDrag.id!==e.pointerId)return;
+ const box=videoBox.getBoundingClientRect(),w=localVideo.offsetWidth,h=localVideo.offsetHeight;
+ const left=Math.max(0,Math.min(box.width-w,e.clientX-box.left-localVideoDrag.dx));
+ const top=Math.max(0,Math.min(box.height-h,e.clientY-box.top-localVideoDrag.dy));
+ localVideo.style.left=left+'px';localVideo.style.top=top+'px';
+});
+function endLocalVideoDrag(e){
+ if(!localVideoDrag||localVideoDrag.id!==e.pointerId)return;
+ localVideoDrag=null;localVideo.classList.remove('dragging');
+}
+localVideo.addEventListener('pointerup',endLocalVideoDrag);
+localVideo.addEventListener('pointercancel',endLocalVideoDrag);
 function makePeer(){
  pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'}]});
  localStream.getTracks().forEach(t=>pc.addTrack(t,localStream));
