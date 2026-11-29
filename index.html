@@ -6413,7 +6413,7 @@ html body.site-white-theme .small.edit { border-color:#2999df !important; }
   document.addEventListener('touchstart',e=>{
     if(e.touches.length!==1)return;
 
-    /* The four buttons keep their own click logic. */
+    /* Buttons and form controls keep their own touch behavior. */
     if(e.target.closest(
       '#bottomNav,button,input,textarea,select,.modal,#loginScreen,#newUserAuthModal'
     ))return;
@@ -6426,6 +6426,23 @@ html body.site-white-theme .small.edit { border-color:#2999df !important; }
     sy=e.touches[0].clientY;
     dx=0;
 
+    /* Main-page pull-to-refresh has priority over horizontal page swipes. */
+    refreshPull=false;
+    if(p[currentIndex].id==='mainPage'){
+      let canRefresh=(p[currentIndex].scrollTop||0)<=0;
+      for(let el=e.target instanceof Element?e.target:null;canRefresh&&el&&el!==p[currentIndex];el=el.parentElement){
+        const st=getComputedStyle(el);
+        if(/auto|scroll/.test(st.overflowY)&&el.scrollHeight>el.clientHeight+2&&el.scrollTop>0)canRefresh=false;
+      }
+      if(canRefresh){
+        refreshPull=true;
+        tracking=false;
+        locked=false;
+        getRefreshHint().textContent='↓ ჩამოწიე განახლებისთვის';
+        return;
+      }
+    }
+
     current=p[currentIndex];
     next=null;
     tracking=true;
@@ -6433,6 +6450,18 @@ html body.site-white-theme .small.edit { border-color:#2999df !important; }
   },{passive:true});
 
   document.addEventListener('touchmove',e=>{
+    if(refreshPull&&e.touches.length===1){
+      const dy=e.touches[0].clientY-sy;
+      const hint=getRefreshHint();
+      if(dy>8){
+        e.preventDefault();
+        hint.textContent=dy>=REFRESH_THRESHOLD?'↑ გაუშვი გასაახლებლად':'↓ ჩამოწიე განახლებისთვის';
+        hint.style.transform='translate(-50%,'+Math.min(22,dy*.32-70)+'px)';
+      }else{
+        hint.style.transform='translate(-50%,-70px)';
+      }
+      return;
+    }
     if(!tracking||!current||e.touches.length!==1)return;
 
     const x=e.touches[0].clientX;
@@ -6480,6 +6509,18 @@ html body.site-white-theme .small.edit { border-color:#2999df !important; }
   },{passive:false});
 
   document.addEventListener('touchend',e=>{
+    if(refreshPull){
+      const dy=(e.changedTouches[0]?.clientY||sy)-sy;
+      refreshPull=false;
+      const hint=getRefreshHint();
+      hint.style.transform='translate(-50%,-70px)';
+      if(dy>=REFRESH_THRESHOLD){
+        hint.textContent='იტვირთება…';
+        hint.style.transform='translate(-50%,18px)';
+        location.reload();
+      }
+      return;
+    }
     if(!tracking||!current)return;
 
     dx=e.changedTouches[0].clientX-sx;
@@ -6550,7 +6591,14 @@ html body.site-white-theme .small.edit { border-color:#2999df !important; }
     },525);
   },{passive:true});
 
-  document.addEventListener('touchcancel',cancel,{passive:true});
+  document.addEventListener('touchcancel',e=>{
+    if(refreshPull){
+      refreshPull=false;
+      if(refreshHint)refreshHint.style.transform='translate(-50%,-70px)';
+      return;
+    }
+    cancel();
+  },{passive:true});
 })();
 </script>
 
