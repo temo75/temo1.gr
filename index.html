@@ -6359,7 +6359,6 @@ html body.site-white-theme .small.edit { border-color:#2999df !important; }
       if(typeof renderDailyEntries==='function')renderDailyEntries();
     }finally{
       refreshBusy=false;
-      getRefreshHint().textContent='';
       getRefreshHint().style.transform='translate(-50%,-70px)';
     }
   }
@@ -6368,7 +6367,7 @@ html body.site-white-theme .small.edit { border-color:#2999df !important; }
   const THRESHOLD=60;
   const REFRESH_THRESHOLD=85;
   function getRefreshHint(){
-    if(!refreshHint)refreshHint={textContent:'',style:{transform:''}};
+    if(!refreshHint)refreshHint={style:{transform:''}};
     return refreshHint;
   }
 
@@ -6467,7 +6466,6 @@ html body.site-white-theme .small.edit { border-color:#2999df !important; }
         refreshPull=true;
         tracking=false;
         locked=false;
-        getRefreshHint().textContent='↓ ჩამოწიე განახლებისთვის';
         return;
       }
     }
@@ -6484,7 +6482,6 @@ html body.site-white-theme .small.edit { border-color:#2999df !important; }
       const hint=getRefreshHint();
       if(dy>8){
         e.preventDefault();
-        hint.textContent=dy>=REFRESH_THRESHOLD?'↑ გაუშვი გასაახლებლად':'↓ ჩამოწიე განახლებისთვის';
         hint.style.transform='translate(-50%,'+Math.min(18,dy*.35-70)+'px)';
       }else{
         hint.style.transform='translate(-50%,-70px)';
@@ -6544,7 +6541,6 @@ html body.site-white-theme .small.edit { border-color:#2999df !important; }
       const hint=getRefreshHint();
       hint.style.transform='translate(-50%,-70px)';
       if(dy>=REFRESH_THRESHOLD){
-        hint.textContent='იტვირთება…';
         hint.style.transform='translate(-50%,18px)';
         refreshMainData();
       }
