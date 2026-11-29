@@ -113,7 +113,7 @@ h2{font-size:16px;margin:0 0 12px}.createRow{display:flex;gap:7px;margin-bottom:
  background:#17242b;border:2px solid rgba(255,255,255,.85)!important;
  border-radius:18px!important;box-shadow:0 6px 24px rgba(0,0,0,.45);
 }
-#videoCall #localVideo{right:auto!important;bottom:auto!important;left:calc(100% - 164px);top:calc(100% - 290px);touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+#videoCall #localVideo{right:16px!important;left:auto!important;bottom:auto!important;top:calc(120px + env(safe-area-inset-top))!important;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
 #videoCall #localVideo.dragging{cursor:grabbing}
 #videoCall .videoControls{
  position:absolute;z-index:5;left:0;right:0;bottom:0;
@@ -514,7 +514,7 @@ function stopRingtone(){
  ringOscillator=null;ringGain=null;ringPulse=false;
 }
 const videoBox=$('videoCall'),remoteVideo=$('remoteVideo'),localVideo=$('localVideo'),videoStage=$('videoStage');
-function showVideo(title){$('videoTitle').textContent=title;videoStage.classList.remove('remote-live');videoBox.classList.add('show')}
+function showVideo(title){$('videoTitle').textContent=title;localVideo.style.left='';localVideo.style.top='';videoStage.classList.remove('remote-live');videoBox.classList.add('show')}
 remoteVideo.addEventListener('playing',()=>videoStage.classList.add('remote-live'));
 remoteVideo.addEventListener('emptied',()=>videoStage.classList.remove('remote-live'));
 let activeCameraFacing='user',cameraSwitchBusy=false,lastPreviewTap=0;
