@@ -478,7 +478,7 @@ $('directSend').onclick=async()=>{const t=$('directText').value.trim();if(!t||!d
 $('directText').addEventListener('focus',()=>{$('directText').closest('.sendRow')?.classList.add('composer-compact')});
 $('directText').addEventListener('input',()=>{const el=$('directText');el.style.height='auto';el.style.height=Math.min(el.scrollHeight,window.innerHeight*.30)+'px';if(document.activeElement===el)el.closest('.sendRow')?.classList.add('composer-compact')});
 $('profileVideo').onclick=beginVideo;
-let activeCall=null,pc=null,localStream=null,callPoll=null,callPushTimer=null,callPushBusy=false,incomingPoll=null,incomingCheckBusy=false,callSide='',seenCandidates=new Set(),remoteReady=false;
+let activeCall=null,pc=null,localStream=null,callPoll=null,callPushTimer=null,callPushBusy=false,callTimeout=null,incomingPoll=null,incomingCheckBusy=false,callSide='',seenCandidates=new Set(),remoteReady=false;
 let ringAudio=null,ringOscillator=null,ringGain=null,ringTimer=null,ringPulse=false;
 let signatureNodes=[],signatureTimer=null;
 function unlockRingAudio(){
@@ -635,6 +635,7 @@ async function makePeer(){
 }
 async function stopVideo(end=true){
  stopRingtone();
+ if(callTimeout){clearTimeout(callTimeout);callTimeout=null;}
  if(callPoll)clearInterval(callPoll);callPoll=null;
  if(callPushTimer)clearInterval(callPushTimer);callPushTimer=null;callPushBusy=false;
  if(end&&activeCall)call('callEnd',{callId:activeCall.id}).catch(()=>{});
@@ -692,7 +693,9 @@ async function beginVideo(){
  showVideo('კამერას ვრთავ...');
  try{
   await startMedia();activeCall=await call('callCreate',{targetId:selectedPerson.id});callSide='caller';
-  showVideo('ვურეკავ: '+selectedPerson.name);startOutgoingSignature();startVideoCallPushRepeat();await sendOffer();startCallPolling();
+  showVideo('ვურეკავ: '+selectedPerson.name);stopRingtone();
+  callTimeout=setTimeout(()=>{if(activeCall&&callSide==='caller'&&!remoteReady){showStatus('ზარზე პასუხი არ არის');stopVideo(true)}},60000);
+  startVideoCallPushRepeat();await sendOffer();startCallPolling();
  }catch(e){showStatus(e.message||'ვიდეოზარი ვერ დაიწყო');await stopVideo()}
 }
 async function syncCandidates(data,side){
@@ -710,7 +713,7 @@ function startCallPolling(){
   try{
    const c=await call('callGet',{callId:activeCall.id});
    if(c.status==='ended'){showStatus('ზარი დასრულდა');setTimeout(()=>{if($('status').textContent==='ზარი დასრულდა')showStatus('')},1500);await stopVideo(false);return}
-   if(callSide==='caller'&&c.answer){stopRingtone();if(!remoteReady){await pc.setRemoteDescription(c.answer);remoteReady=true}}
+   if(callSide==='caller'&&c.answer){stopRingtone();if(callTimeout){clearTimeout(callTimeout);callTimeout=null}if(!remoteReady){await pc.setRemoteDescription(c.answer);remoteReady=true}}
    await syncCandidates(c,callSide==='caller'?'callee':'caller');
   }catch(e){console.warn('Call sync',e)}
  },900);
@@ -723,7 +726,7 @@ async function checkIncoming(){
   const calls=Array.isArray(response)?response:Array.isArray(response?.calls)?response.calls:Array.isArray(response?.incomingCalls)?response.incomingCalls:Array.isArray(response?.data?.calls)?response.data.calls:response?.call?[response.call]:[];
   if(calls.length){
    activeCall=calls[0];callSide='callee';showVideo('შემომავალი ზარი: '+(activeCall.callerName||activeCall.fromName||'მომხმარებელი'));
-    setVideoAction('answer');startRingtone();
+    setVideoAction('answer');stopRingtone();
   }
  }catch(e){console.warn('Incoming call check:',e)}
  finally{incomingCheckBusy=false}
