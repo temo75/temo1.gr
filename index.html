@@ -6602,6 +6602,66 @@ html body.site-white-theme .small.edit { border-color:#2999df !important; }
 })();
 </script>
 
+<script id="temo-main-ios-pull-refresh">
+(function(){
+  const page=document.getElementById('mainPage');
+  if(!page)return;
+  let startY=0,lastY=0,pulling=false,refreshing=false;
+  const threshold=85;
+  const indicator=document.createElement('div');
+  indicator.textContent='↓ ჩამოწიე განახლებისთვის';
+  indicator.style.cssText='position:fixed;top:calc(8px + env(safe-area-inset-top));left:50%;transform:translate(-50%,-70px);z-index:100500;padding:9px 15px;border-radius:22px;background:#172b38;color:#8fdcff;font:600 13px Arial;box-shadow:0 3px 14px #0006;transition:transform .15s;pointer-events:none;white-space:nowrap';
+  document.body.appendChild(indicator);
+
+  function mainIsAtTop(target){
+    if(!page.contains(target)||page.classList.contains('pageHidden'))return false;
+    for(let el=target instanceof Element?target:null;el&&el!==page;el=el.parentElement){
+      const st=getComputedStyle(el);
+      if(/auto|scroll/.test(st.overflowY)&&el.scrollHeight>el.clientHeight+2&&el.scrollTop>0)return false;
+    }
+    return page.scrollTop<=1;
+  }
+  document.addEventListener('touchstart',e=>{
+    if(e.touches.length!==1||refreshing)return;
+    const target=e.target;
+    if(target.closest('button,input,textarea,select,a,[contenteditable="true"],.modal'))return;
+    if(!mainIsAtTop(target))return;
+    startY=lastY=e.touches[0].clientY;
+    pulling=true;
+  },{passive:true});
+
+  document.addEventListener('touchmove',e=>{
+    if(!pulling||e.touches.length!==1||refreshing)return;
+    lastY=e.touches[0].clientY;
+    const dy=lastY-startY;
+    if(dy<=0){indicator.style.transform='translate(-50%,-70px)';return;}
+    if(dy>8){
+      e.preventDefault();
+      indicator.textContent=dy>=threshold?'↑ გაუშვი გასაახლებლად':'↓ ჩამოწიე განახლებისთვის';
+      indicator.style.transform='translate(-50%,'+Math.min(18,dy*.35-70)+'px)';
+    }
+  },{passive:false});
+
+  function finish(){
+    if(!pulling)return;
+    const dy=Math.max(0,lastY-startY);
+    pulling=false;
+    indicator.style.transform='translate(-50%,-70px)';
+    if(dy>=threshold&&!refreshing){
+      refreshing=true;
+      indicator.textContent='იტვირთება…';
+      indicator.style.transform='translate(-50%,18px)';
+      window.location.reload();
+    }
+  }
+  document.addEventListener('touchend',finish,{passive:true});
+  document.addEventListener('touchcancel',()=>{
+    pulling=false;
+    indicator.style.transform='translate(-50%,-70px)';
+  },{passive:true});
+})();
+</script>
+
 <script id="temo-white-theme-final-text-fix">
 (function(){
   function forceWhiteThemeText(){
