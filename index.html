@@ -6921,6 +6921,11 @@ async function ensureTEMOPushSubscription(){
   temoPushRegistrationPromise=(async()=>{
     try{
       if(!currentUserId)throw new Error('მომხმარებელი არ არის შესული');
+      const verifiedSession=await bridgeRequest('session');
+      const verifiedPushUserId=String(verifiedSession?.user?.id||'').trim();
+      if(!verifiedPushUserId)throw new Error('Push სესიის მომხმარებელი ვერ დადასტურდა');
+      currentUserId=verifiedPushUserId;
+      localStorage.setItem(SESSION_USER_ID_KEY,currentUserId);
       if(!('Notification' in window))throw new Error('Notification API მიუწვდომელია');
       if(Notification.permission!=='granted')throw new Error('Notification permission: '+Notification.permission);
       if(!('serviceWorker' in navigator))throw new Error('Service Worker მიუწვდომელია');
