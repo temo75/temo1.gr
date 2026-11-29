@@ -281,9 +281,13 @@ async function ensureMessengerPush(){
  messengerPushRegistering=true;
  try{
  if(location.origin!=='https://temo1.gr'||Notification.permission!=='granted'||!('serviceWorker'in navigator)||!('PushManager'in window))return;
- const me=localStorage.getItem('temoWorkTrackerUserId')||uid;
  const session=getToken();
- if(!me||!session)return;
+ if(!session)return;
+ const verified=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'session',sessionToken:session})});
+ const verifiedData=await verified.json().catch(()=>null);
+ const me=String(verifiedData?.user?.id||'').trim();
+ if(!verified.ok||!me||verifiedData?.user?.authorized!==true||verifiedData?.user?.blocked===true)throw Error('Push სესიის მომხმარებელი ვერ დადასტურდა');
+ localStorage.setItem('temoWorkTrackerUserId',me);
  const worker='https://temo-ai.temo75elia.workers.dev';
  const cfg=await fetch(worker+'?action=push-config',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('Push config HTTP '+r.status);return r.json()});
  if(!cfg.ok||!cfg.publicKey)throw Error(cfg.error||'Push key unavailable');
