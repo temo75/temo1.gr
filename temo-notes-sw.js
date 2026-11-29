@@ -84,5 +84,12 @@ self.addEventListener('push', event => {
     data: data.url || './'
   };
 
-  event.waitUntil(self.registration.showNotification(title, options));
+  event.waitUntil((async () => {
+    // Do not pop a note-reminder notification over an already open TEMO page.
+    if (String(data.tag || '').startsWith('temo-note-')) {
+      const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+      if (windows.some(client => client.visibilityState === 'visible')) return;
+    }
+    await self.registration.showNotification(title, options);
+  })());
 });
