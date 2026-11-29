@@ -6477,7 +6477,7 @@ html body.site-white-theme .small.edit { border-color:#2999df !important; }
     next=null;
     tracking=true;
     locked=false;
-  },{passive:true});
+  },{passive:true,capture:true});
 
   document.addEventListener('touchmove',e=>{
     if(pendingTopGesture&&e.touches.length===1){
@@ -6554,7 +6554,7 @@ html body.site-white-theme .small.edit { border-color:#2999df !important; }
       'translate3d('+
       ((dx<0?w:-w)+dx)+
       'px,0,0)';
-  },{passive:false});
+  },{passive:false,capture:true});
 
   document.addEventListener('touchend',e=>{
     if(pendingTopGesture){
@@ -6641,7 +6641,7 @@ html body.site-white-theme .small.edit { border-color:#2999df !important; }
 
       reset();
     },525);
-  },{passive:true});
+  },{passive:true,capture:true});
 
   document.addEventListener('touchcancel',e=>{
     if(refreshPull){
@@ -6650,7 +6650,7 @@ html body.site-white-theme .small.edit { border-color:#2999df !important; }
       return;
     }
     cancel();
-  },{passive:true});
+  },{passive:true,capture:true});
 })();
 </script>
 
