@@ -555,7 +555,7 @@ async function acceptVideo(){
   await pc.setRemoteDescription(activeCall.offer);remoteReady=true;
   const answer=await pc.createAnswer();await pc.setLocalDescription(answer);
   await call('callSet',{callId:activeCall.id,field:'answer',value:pc.localDescription.toJSON()});
-  callSide='callee';showVideo('ვიდეოზარი — '+(activeCall.callerName||'მომხმარებელი'));
+  callSide='callee';setVideoAction('hangup');showVideo('ვიდეოზარი — '+(activeCall.callerName||'მომხმარებელი'));
   startCallPolling();
  }catch(e){showStatus(e.message||'ზარზე პასუხი ვერ მოხერხდა');await stopVideo()}
 }
