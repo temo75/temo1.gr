@@ -623,8 +623,10 @@ function endLocalVideoDrag(e){
 }
 localVideo.addEventListener('pointerup',endLocalVideoDrag);
 localVideo.addEventListener('pointercancel',endLocalVideoDrag);
-function makePeer(){
- pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'}]});
+async function makePeer(){
+ const turnConfig=await call('turnCredentials');
+ if(!Array.isArray(turnConfig?.iceServers)||!turnConfig.iceServers.length)throw new Error('TURN სერვერი ვერ ჩაიტვირთა');
+ pc=new RTCPeerConnection({iceServers:turnConfig.iceServers});
  localStream.getTracks().forEach(t=>pc.addTrack(t,localStream));
  pc.ontrack=e=>{if(e.streams&&e.streams[0])remoteVideo.srcObject=e.streams[0];else{if(!remoteVideo.srcObject)remoteVideo.srcObject=new MediaStream();remoteVideo.srcObject.addTrack(e.track)}remoteVideo.play().catch(()=>{});showStatus('მეორე მხარის ვიდეო მიღებულია')};
  pc.onicecandidate=e=>{if(e.candidate&&activeCall)call('callSet',{callId:activeCall.id,field:'candidate',value:e.candidate.toJSON()}).catch(()=>{})};
@@ -644,7 +646,7 @@ async function stopVideo(end=true){
  startIncomingPolling();
 }
 async function sendOffer(){
- makePeer();const offer=await pc.createOffer();await pc.setLocalDescription(offer);
+ await makePeer();const offer=await pc.createOffer();await pc.setLocalDescription(offer);
  await call('callSet',{callId:activeCall.id,field:'offer',value:pc.localDescription.toJSON()});
 }
 async function acceptVideo(){
@@ -662,7 +664,7 @@ async function acceptVideo(){
    }
   }
   if(!activeCall.offer)throw new Error('ზარის კავშირი ვერ დამყარდა. სცადეთ ხელახლა.');
-  await startMedia();makePeer();
+  await startMedia();await makePeer();
   await pc.setRemoteDescription(activeCall.offer);remoteReady=true;
   const answer=await pc.createAnswer();await pc.setLocalDescription(answer);
   await call('callSet',{callId:activeCall.id,field:'answer',value:pc.localDescription.toJSON()});
