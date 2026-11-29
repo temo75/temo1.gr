@@ -76,6 +76,31 @@ h2{font-size:16px;margin:0 0 12px}.createRow{display:flex;gap:7px;margin-bottom:
  pointer-events:none;
 }
 #videoCall #videoStage{position:absolute;inset:0;width:100%;height:100%;background:#000}
+/* Animated black-and-gold waiting visual, hidden once remote video is live */
+#videoCall #callWaitingVisual{
+ position:absolute;inset:0;z-index:1;display:grid;place-items:center;overflow:hidden;
+ background:radial-gradient(ellipse at center,#100b03 0%,#050505 48%,#000 100%);
+ transition:opacity .55s ease,visibility .55s ease;
+}
+#videoCall #callWaitingVisual::before{
+ content:"";position:absolute;width:min(82vw,520px);aspect-ratio:1;border-radius:50%;
+ background:conic-gradient(from 0deg,transparent 0 18%,rgba(255,190,55,.08) 22%,#b87918 26%,#ffe4a0 28%,#9a5a08 30%,transparent 36% 60%,rgba(255,190,55,.14) 65%,#f5c66a 69%,transparent 74% 100%);
+ -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 2px),#000 calc(100% - 1px));
+ mask:radial-gradient(farthest-side,transparent calc(100% - 2px),#000 calc(100% - 1px));
+ animation:goldOrbitSpin 12s linear infinite;
+ filter:drop-shadow(0 0 8px rgba(255,180,45,.55));
+}
+#videoCall .goldOrbit{position:absolute;border:1px solid rgba(220,157,48,.5);border-radius:50%;box-shadow:0 0 12px rgba(255,177,48,.12),inset 0 0 12px rgba(255,177,48,.08)}
+#videoCall .orbitOne{width:min(68vw,410px);aspect-ratio:1;transform:rotateX(64deg);animation:goldOrbitPulse 3.8s ease-in-out infinite}
+#videoCall .orbitTwo{width:min(54vw,330px);aspect-ratio:1;transform:rotateY(62deg) rotateZ(35deg);border-color:rgba(255,208,111,.65);animation:goldOrbitSpin 18s linear infinite reverse}
+#videoCall .orbitThree{width:min(42vw,255px);aspect-ratio:1;transform:rotateX(70deg) rotateZ(50deg);border-style:dashed;border-color:rgba(184,121,24,.7);animation:goldOrbitSpin 24s linear infinite}
+#videoCall .goldOrbitCore{width:9px;height:9px;border-radius:50%;background:#ffe3a0;box-shadow:0 0 12px 5px rgba(255,190,65,.55),0 0 48px 18px rgba(180,105,15,.2);animation:goldCorePulse 2.4s ease-in-out infinite}
+#videoCall #videoStage.remote-live #callWaitingVisual{opacity:0;visibility:hidden;pointer-events:none}
+#videoCall #remoteVideo{position:relative;z-index:0}
+@keyframes goldOrbitSpin{to{rotate:360deg}}
+@keyframes goldOrbitPulse{0%,100%{opacity:.45;scale:.94}50%{opacity:1;scale:1.04}}
+@keyframes goldCorePulse{0%,100%{opacity:.65;scale:.8}50%{opacity:1;scale:1.35}}
+@media(prefers-reduced-motion:reduce){#videoCall #callWaitingVisual *{animation:none!important}}
 #videoCall #remoteVideo{
  display:block;width:100%!important;height:100%!important;max-height:none!important;
  border:0!important;border-radius:0!important;object-fit:cover;background:#000;
@@ -225,7 +250,7 @@ h2{font-size:16px;margin:0 0 12px}.createRow{display:flex;gap:7px;margin-bottom:
 
 
 </style>
-<div id="videoCall"><div class="videoBox"><h2 id="videoTitle">ვიდეოზარი</h2><div id="videoStage"><video id="remoteVideo" autoplay playsinline></video><video id="localVideo" autoplay muted playsinline></video></div><div class="videoControls"><button id="videoMute" aria-label="მიკროფონი"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3m-4 0h8"/></svg></button><button id="videoCamera" aria-label="კამერა"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3l2-2h6l2 2h3a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2Z"/><circle cx="12" cy="13" r="4"/></svg></button><button class="danger" id="videoHangup">☎️ გათიშვა</button></div></div></div>
+<div id="videoCall"><div class="videoBox"><h2 id="videoTitle">ვიდეოზარი</h2><div id="videoStage"><div id="callWaitingVisual" aria-hidden="true"><div class="goldOrbit orbitOne"></div><div class="goldOrbit orbitTwo"></div><div class="goldOrbit orbitThree"></div><div class="goldOrbitCore"></div></div><video id="remoteVideo" autoplay playsinline></video><video id="localVideo" autoplay muted playsinline></video></div><div class="videoControls"><button id="videoMute" aria-label="მიკროფონი"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3m-4 0h8"/></svg></button><button id="videoCamera" aria-label="კამერა"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3l2-2h6l2 2h3a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2Z"/><circle cx="12" cy="13" r="4"/></svg></button><button class="danger" id="videoHangup">☎️ გათიშვა</button></div></div></div>
 <script>
 (()=>{
 const API='https://temo1-firebase-bridge.temo75elia.workers.dev',user=localStorage.getItem('temoWorkTrackerUser')||'',uid=localStorage.getItem('temoWorkTrackerUserId')||'';
@@ -488,8 +513,10 @@ function stopRingtone(){
  if(ringOscillator){try{ringOscillator.stop()}catch(e){}try{ringOscillator.disconnect()}catch(e){}}
  ringOscillator=null;ringGain=null;ringPulse=false;
 }
-const videoBox=$('videoCall'),remoteVideo=$('remoteVideo'),localVideo=$('localVideo');
-function showVideo(title){$('videoTitle').textContent=title;videoBox.classList.add('show')}
+const videoBox=$('videoCall'),remoteVideo=$('remoteVideo'),localVideo=$('localVideo'),videoStage=$('videoStage');
+function showVideo(title){$('videoTitle').textContent=title;videoStage.classList.remove('remote-live');videoBox.classList.add('show')}
+remoteVideo.addEventListener('playing',()=>videoStage.classList.add('remote-live'));
+remoteVideo.addEventListener('emptied',()=>videoStage.classList.remove('remote-live'));
 let activeCameraFacing='user',cameraSwitchBusy=false,lastPreviewTap=0;
 async function startMedia(){
  if(!navigator.mediaDevices?.getUserMedia)throw new Error('კამერა/მიკროფონი მიუწვდომელია. გახსენი საიტი HTTPS-ით.');
