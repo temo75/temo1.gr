@@ -638,7 +638,8 @@ async function stopVideo(end=true){
  if(callTimeout){clearTimeout(callTimeout);callTimeout=null;}
  if(callPoll)clearInterval(callPoll);callPoll=null;
  if(callPushTimer)clearInterval(callPushTimer);callPushTimer=null;callPushBusy=false;
- if(end&&activeCall)call('callEnd',{callId:activeCall.id}).catch(()=>{});
+ const endingCall=activeCall;
+ if(end&&endingCall){try{await call('callEnd',{callId:endingCall.id})}catch(e){console.warn('Call end sync:',e)}}
  if(pc){pc.close();pc=null}
  if(localStream){localStream.getTracks().forEach(t=>t.stop());localStream=null}
  remoteVideo.srcObject=null;localVideo.srcObject=null;activeCall=null;callSide='';seenCandidates.clear();remoteReady=false;
@@ -693,7 +694,7 @@ async function beginVideo(){
  showVideo('კამერას ვრთავ...');
  try{
   await startMedia();activeCall=await call('callCreate',{targetId:selectedPerson.id});callSide='caller';
-  showVideo('ვურეკავ: '+selectedPerson.name);stopRingtone();
+  showVideo('ვურეკავ: '+selectedPerson.name);stopRingtone();startOutgoingSignature();
   callTimeout=setTimeout(()=>{if(activeCall&&callSide==='caller'&&!remoteReady){showStatus('ზარზე პასუხი არ არის');stopVideo(true)}},60000);
   startVideoCallPushRepeat();await sendOffer();startCallPolling();
  }catch(e){showStatus(e.message||'ვიდეოზარი ვერ დაიწყო');await stopVideo()}
@@ -709,10 +710,11 @@ async function syncCandidates(data,side){
 function startCallPolling(){
  if(callPoll)clearInterval(callPoll);
  callPoll=setInterval(async()=>{
-  if(!activeCall||!pc)return;
+  if(!activeCall)return;
   try{
    const c=await call('callGet',{callId:activeCall.id});
    if(c.status==='ended'){showStatus('ზარი დასრულდა');setTimeout(()=>{if($('status').textContent==='ზარი დასრულდა')showStatus('')},1500);await stopVideo(false);return}
+   if(!pc)return;
    if(callSide==='caller'&&c.answer){stopRingtone();if(callTimeout){clearTimeout(callTimeout);callTimeout=null}if(!remoteReady){await pc.setRemoteDescription(c.answer);remoteReady=true}}
    await syncCandidates(c,callSide==='caller'?'callee':'caller');
   }catch(e){console.warn('Call sync',e)}
@@ -726,7 +728,7 @@ async function checkIncoming(){
   const calls=Array.isArray(response)?response:Array.isArray(response?.calls)?response.calls:Array.isArray(response?.incomingCalls)?response.incomingCalls:Array.isArray(response?.data?.calls)?response.data.calls:response?.call?[response.call]:[];
   if(calls.length){
    activeCall=calls[0];callSide='callee';showVideo('შემომავალი ზარი: '+(activeCall.callerName||activeCall.fromName||'მომხმარებელი'));
-    setVideoAction('answer');stopRingtone();
+    setVideoAction('answer');stopRingtone();startCallPolling();
   }
  }catch(e){console.warn('Incoming call check:',e)}
  finally{incomingCheckBusy=false}
