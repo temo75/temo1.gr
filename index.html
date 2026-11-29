@@ -6339,7 +6339,30 @@ html body.site-white-theme .small.edit { border-color:#2999df !important; }
   const NAV=['mainPage','settingsPage','userManagementPage','walletPage','notesPage'];
   let sx=0,sy=0,dx=0,tracking=false,locked=false,refreshPull=false;
   let refreshHint=null;
+  let refreshBusy=false;
   let current=null,next=null,currentIndex=-1;
+
+  async function refreshMainData(){
+    if(refreshBusy)return;
+    refreshBusy=true;
+    try{
+      const tasks=[];
+      if(typeof syncJobsFromFirebase==='function')tasks.push(syncJobsFromFirebase());
+      if(typeof syncExpensesFromFirebase==='function')tasks.push(syncExpensesFromFirebase());
+      if(typeof syncDailyFromFirebase==='function')tasks.push(syncDailyFromFirebase());
+      await Promise.allSettled(tasks);
+      if(typeof render==='function')render();
+      if(typeof renderList==='function')renderList();
+      if(typeof renderMonths==='function')renderMonths();
+      if(typeof renderReceivableModal==='function')renderReceivableModal();
+      if(typeof renderExpenses==='function'&&document.getElementById('expensesPage')&&!document.getElementById('expensesPage').classList.contains('pageHidden'))renderExpenses();
+      if(typeof renderDailyEntries==='function')renderDailyEntries();
+    }finally{
+      refreshBusy=false;
+      getRefreshHint().textContent='';
+      getRefreshHint().style.transform='translate(-50%,-70px)';
+    }
+  }
 
   const LOCK=8;
   const THRESHOLD=60;
@@ -6523,7 +6546,7 @@ html body.site-white-theme .small.edit { border-color:#2999df !important; }
       if(dy>=REFRESH_THRESHOLD){
         hint.textContent='იტვირთება…';
         hint.style.transform='translate(-50%,18px)';
-        location.reload();
+        refreshMainData();
       }
       return;
     }
