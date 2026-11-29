@@ -275,7 +275,11 @@ document.querySelectorAll('#messengerThemeGrid .themeChoice').forEach(b=>b.oncli
 applyMessengerTheme(localStorage.getItem('temoMessengerTheme')||'ocean');
 let modalAction=null;
 
+let messengerPushRegistering=false;
 async function ensureMessengerPush(){
+ if(messengerPushRegistering)return;
+ messengerPushRegistering=true;
+ try{
  if(location.origin!=='https://temo1.gr'||Notification.permission!=='granted'||!('serviceWorker'in navigator)||!('PushManager'in window))return;
  const me=localStorage.getItem('temoWorkTrackerUserId')||uid;
  const session=getToken();
@@ -296,6 +300,7 @@ async function ensureMessengerPush(){
  const response=await fetch(worker,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'push-subscribe',userId:me,sessionToken:session,deviceId,platform:/Android/i.test(navigator.userAgent)?'android-native':'web-push',subscription:sub.toJSON()})});
  const result=await response.json().catch(()=>({}));
  if(!response.ok||!result.ok)throw Error(result.error||('Push subscribe HTTP '+response.status));
+ }finally{messengerPushRegistering=false;}
 }
 const call=async(op,data={})=>{const r=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'messenger',op,...data,sessionToken:getToken()})});const j=await r.json();if(!r.ok)throw new Error(j.error||'შეცდომა');return j};
 const VOICE_API='https://temo-messenger-test-voice.temo75elia.workers.dev';
@@ -691,7 +696,7 @@ async function beginVideo(){
  showVideo('კამერას ვრთავ...');
  try{
   await startMedia();activeCall=await call('callCreate',{targetId:selectedPerson.id});callSide='caller';
-  showVideo('ვურეკავ: '+selectedPerson.name);startOutgoingSignature();sendVideoCallPush();await sendOffer();startCallPolling();
+  showVideo('ვურეკავ: '+selectedPerson.name);startOutgoingSignature();startVideoCallPushRepeat();await sendOffer();startCallPolling();
  }catch(e){showStatus(e.message||'ვიდეოზარი ვერ დაიწყო');await stopVideo()}
 }
 async function syncCandidates(data,side){
@@ -788,7 +793,11 @@ $('videoCamera').onclick=()=>{if(localStream){const t=localStream.getVideoTracks
 })();
 startIncomingPolling();
 if(location.origin==='https://temo1.gr'){
- ensureMessengerPush().catch(e=>console.warn('Messenger Push registration:',e));
+ const syncMessengerPush=()=>ensureMessengerPush().catch(e=>console.warn('Messenger Push registration:',e));
+ syncMessengerPush();
+ window.addEventListener('pageshow',syncMessengerPush);
+ window.addEventListener('focus',syncMessengerPush);
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')syncMessengerPush()});
 }
 
 
