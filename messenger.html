@@ -213,7 +213,7 @@ h2{font-size:16px;margin:0 0 12px}.createRow{display:flex;gap:7px;margin-bottom:
 
 
 </style>
-<div id="videoCall"><div class="videoBox"><h2 id="videoTitle">ვიდეოზარი</h2><div id="videoStage"><video id="remoteVideo" autoplay playsinline></video><video id="localVideo" autoplay muted playsinline></video></div><div class="videoControls"><button id="videoMute">🎙️</button><button id="videoCamera">📷</button><button class="danger" id="videoHangup">☎️ გათიშვა</button><button id="videoAccept" class="primary" hidden>პასუხი</button></div></div></div>
+<div id="videoCall"><div class="videoBox"><h2 id="videoTitle">ვიდეოზარი</h2><div id="videoStage"><video id="remoteVideo" autoplay playsinline></video><video id="localVideo" autoplay muted playsinline></video></div><div class="videoControls"><button id="videoMute">🎙️</button><button id="videoCamera">📷</button><button class="danger" id="videoHangup">☎️ გათიშვა</button></div></div></div>
 <script>
 (()=>{
 const API='https://temo1-firebase-bridge.temo75elia.workers.dev',user=localStorage.getItem('temoWorkTrackerUser')||'',uid=localStorage.getItem('temoWorkTrackerUserId')||'';
@@ -528,7 +528,7 @@ async function stopVideo(end=true){
  if(pc){pc.close();pc=null}
  if(localStream){localStream.getTracks().forEach(t=>t.stop());localStream=null}
  remoteVideo.srcObject=null;localVideo.srcObject=null;activeCall=null;callSide='';seenCandidates.clear();remoteReady=false;
- videoBox.classList.remove('show');$('videoAccept').hidden=true;
+ videoBox.classList.remove('show');setVideoAction('hangup');
  const callNotice=$('status').textContent;if(/ზარი დასრულდა|მეორე მხარის ვიდეო|ვიდეოკავშირის პრობლემა|ICE:/.test(callNotice))showStatus('');
  startIncomingPolling();
 }
@@ -540,7 +540,7 @@ async function acceptVideo(){
  if(!activeCall)return;
  stopRingtone();
  try{
-  $('videoAccept').hidden=true;
+
   activeCall=await call('callGet',{callId:activeCall.id});
   if(!activeCall.offer){
    const callId=activeCall.id,deadline=Date.now()+15000;
@@ -620,7 +620,7 @@ async function checkIncoming(){
   const calls=Array.isArray(response)?response:Array.isArray(response?.calls)?response.calls:Array.isArray(response?.incomingCalls)?response.incomingCalls:Array.isArray(response?.data?.calls)?response.data.calls:response?.call?[response.call]:[];
   if(calls.length){
    activeCall=calls[0];callSide='callee';showVideo('შემომავალი ზარი: '+(activeCall.callerName||activeCall.fromName||'მომხმარებელი'));
-   $('videoAccept').hidden=false;startRingtone();
+    setVideoAction('answer');startRingtone();
   }
  }catch(e){console.warn('Incoming call check:',e)}
  finally{incomingCheckBusy=false}
@@ -630,8 +630,17 @@ function startIncomingPolling(){
  checkIncoming();incomingPoll=setInterval(checkIncoming,1000);
 }
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&!activeCall)checkIncoming()});
-$('videoAccept').onclick=acceptVideo;
-$('videoHangup').onclick=()=>stopVideo(true);
+function setVideoAction(mode){
+ const button=$('videoHangup');
+ if(mode==='answer'){
+  button.classList.remove('danger');button.classList.add('primary');
+  button.textContent='📞 პასუხი';button.onclick=acceptVideo;
+ }else{
+  button.classList.remove('primary');button.classList.add('danger');
+  button.textContent='☎️ გათიშვა';button.onclick=()=>stopVideo(true);
+ }
+}
+setVideoAction('hangup');
 $('videoMute').onclick=()=>{if(localStream){const t=localStream.getAudioTracks()[0];if(t){t.enabled=!t.enabled;$('videoMute').textContent=t.enabled?'🎙️':'🔇'}}};
 $('videoCamera').onclick=()=>{if(localStream){const t=localStream.getVideoTracks()[0];if(t){t.enabled=!t.enabled;$('videoCamera').textContent=t.enabled?'📷':'🚫'}}};
 startIncomingPolling();
