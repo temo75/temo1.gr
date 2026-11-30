@@ -181,9 +181,9 @@ h2{font-size:16px;margin:0 0 12px}.createRow{display:flex;gap:7px;margin-bottom:
 /* Compact 3D back button on desktop and mobile */
 .usersBack button{height:54px!important;min-height:54px!important;padding:0 20px!important;border:1px solid #3c7895!important;border-radius:14px!important;background:linear-gradient(145deg,#28566d 0%,#18394d 48%,#102b3b 100%)!important;box-shadow:inset 0 2px 3px #ffffff30,inset 0 -3px 5px #061722aa,0 4px 0 #091d29,0 6px 12px #0006!important;transition:transform .12s ease,box-shadow .12s ease!important}
 .usersBack button:active{transform:translateY(3px)!important;box-shadow:inset 0 2px 4px #061722aa,0 1px 0 #091d29,0 2px 5px #0006!important}
-.usersBack button svg{display:block;width:25px;height:25px}
+.usersBack button{display:grid!important;place-items:center!important;text-align:center!important}.usersBack button svg{display:block;width:25px;height:25px;margin:auto}
 @media(min-width:681px){.usersBack button{width:44px!important;min-width:44px!important;padding:0!important}}
-@media(max-width:680px){.usersBack button{width:58px!important;min-width:58px!important;height:42px!important;min-height:42px!important;padding:0!important;border-radius:10px!important}.usersBack button svg{width:22px;height:22px}}
+@media(max-width:680px){.usersBack button{width:58px!important;min-width:58px!important;height:42px!important;min-height:42px!important;padding:0!important;border-radius:10px!important;display:grid!important;place-items:center!important}.usersBack button svg{width:24px;height:24px;margin:auto}}
 </style>
 <script>
 (function(){
@@ -234,7 +234,7 @@ h2{font-size:16px;margin:0 0 12px}.createRow{display:flex;gap:7px;margin-bottom:
 <body>
 <div class="app" id="app" hidden>
 <header><div class="brandBlock"><div class="brand"><span>MESSENGER</span><button type="button" class="desktopMessengerRefresh" aria-label="განახლება" title="განახლება" onclick="location.reload()">⟳</button></div><div class="user" id="userName"></div></div><button type="button" id="adminTestSwitch" class="adminTestSwitch" aria-label="ტესტის ჩატზე გადასვლა" title="ტესტის ჩატზე გადასვლა" hidden>⇄</button><button type="button" id="openMessengerThemes" class="messengerThemeButton" aria-label="თემები" title="თემები">🎨</button></header>
-<div class="usersBack"><button type="button" onclick="location.href='/'" aria-label="უკან დაბრუნება" title="უკან დაბრუნება"><svg viewBox="0 0 24 24" aria-hidden="true" width="25" height="25" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M12 19l-7-7 7-7"/></svg></button></div>
+<div class="usersBack"><button type="button" onclick="location.href='/'" aria-label="უკან დაბრუნება" title="უკან დაბრუნება"><svg viewBox="0 0 24 24" aria-hidden="true" width="25" height="25" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5m0 0 7-7m-7 7 7 7"/></svg></button></div>
 <div class="layout">
 <section class="panel" style="margin-top:14px"><h2>მეგობრები</h2><div id="incomingRequests" class="muted"></div><div id="contacts" class="groupList" style="margin-bottom:12px"></div><div id="allUsers" class="groupList"></div></section>
 <section class="panel" id="profilePanel" hidden style="margin-top:12px">
