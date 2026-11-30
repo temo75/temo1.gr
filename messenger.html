@@ -170,7 +170,7 @@ h2{font-size:16px;margin:0 0 12px}.createRow{display:flex;gap:7px;margin-bottom:
 #directLog .msg.mine .voiceMessage{justify-content:flex-start!important;text-align:left!important}
 #directLog .msg .voiceMessage .voicePlay{flex:0 0 auto!important;vertical-align:middle!important}
 
-</style>
+\n.desktopMessengerRefresh{display:none!important}@media(min-width:681px){header .brand{display:flex;align-items:center;gap:12px}.desktopMessengerRefresh{display:inline-grid!important;place-items:center;width:34px;height:34px;min-width:34px;padding:0;border:0;border-radius:50%;background:transparent;color:var(--blue);font-size:29px;line-height:1;box-shadow:none}.desktopMessengerRefresh:hover{background:#2999df22}.desktopMessengerRefresh:active{transform:rotate(35deg)}}\n</style>
 <script>
 (function(){
   if(location.hostname==='temo75.github.io'){
@@ -219,7 +219,7 @@ h2{font-size:16px;margin:0 0 12px}.createRow{display:flex;gap:7px;margin-bottom:
 </head>
 <body>
 <div class="app" id="app" hidden>
-<header><div class="brand"><span>MESSENGER</span></div><button type="button" id="adminTestSwitch" class="adminTestSwitch" aria-label="ტესტის ჩატზე გადასვლა" title="ტესტის ჩატზე გადასვლა" hidden>⇄</button><button type="button" id="openMessengerThemes" class="messengerThemeButton" aria-label="თემები" title="თემები">🎨</button><div class="user" id="userName"></div></header>
+<header><div class="brand"><span>MESSENGER</span><button type="button" class="desktopMessengerRefresh" aria-label="განახლება" title="განახლება" onclick="location.reload()">⟳</button></div><button type="button" id="adminTestSwitch" class="adminTestSwitch" aria-label="ტესტის ჩატზე გადასვლა" title="ტესტის ჩატზე გადასვლა" hidden>⇄</button><button type="button" id="openMessengerThemes" class="messengerThemeButton" aria-label="თემები" title="თემები">🎨</button><div class="user" id="userName"></div></header>
 <div class="usersBack"><button type="button" onclick="location.href='/'" aria-label="უკან დაბრუნება">← უკან</button></div>
 <div class="layout">
 <section class="panel" style="margin-top:14px"><h2>მეგობრები</h2><div id="incomingRequests" class="muted"></div><div id="contacts" class="groupList" style="margin-bottom:12px"></div><div id="allUsers" class="groupList"></div></section>
