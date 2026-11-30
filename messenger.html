@@ -208,7 +208,15 @@ h2{font-size:16px;margin:0 0 12px}.createRow{display:flex;gap:7px;margin-bottom:
 .emojiPopup{right:0;left:auto;display:grid;grid-template-columns:repeat(6,1fr);gap:4px;width:min(250px,80vw)}
 .emojiPopup button{width:34px;min-width:34px;height:34px;padding:0;border:0;background:transparent;font-size:22px}
 @media(max-width:380px){.sendRow{gap:3px}.sendRow .composerRound{flex-basis:29px;width:29px;min-width:29px}.sendRow #cameraPick,.sendRow #photoPick,.sendRow #voiceRecord{flex-basis:34px;width:34px;min-width:34px}.sendRow #directSend{flex-basis:34px;width:34px;min-width:34px}}
-</style></head>
+</style><style>
+/* Reduce only the height of user name cards */
+#contacts .personRow,#allUsers .personRow{
+ min-height:0!important;
+ padding-top:5px!important;
+ padding-bottom:5px!important;
+}
+</style>
+</head>
 <body>
 <div class="app" id="app" hidden>
 <header><div class="brand"><span>MESSENGER</span></div><button type="button" id="adminTestSwitch" class="adminTestSwitch" aria-label="ტესტის ჩატზე გადასვლა" title="ტესტის ჩატზე გადასვლა" hidden>⇄</button><button type="button" id="openMessengerThemes" class="messengerThemeButton" aria-label="თემები" title="თემები">🎨</button><div class="user" id="userName"></div></header>
