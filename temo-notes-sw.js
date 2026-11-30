@@ -3,20 +3,10 @@ self.addEventListener('install', event => {
 });
 
 self.addEventListener('activate', event => {
-  event.waitUntil((async () => {
-    await self.clients.claim();
-    if (self.registration.getNotifications) {
-      const previous = await self.registration.getNotifications();
-      previous
-        .filter(notification => String(notification.tag || '').startsWith('temo-video-call'))
-        .forEach(notification => notification.close());
-    }
-  })());
+  event.waitUntil(self.clients.claim());
 });
 
 self.addEventListener('notificationclick', event => {
-  event.notification.close();
-
   event.waitUntil((async () => {
     const scopeUrl = new URL(self.registration.scope);
     let targetUrl;
