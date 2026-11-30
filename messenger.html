@@ -441,19 +441,41 @@ async function sendPendingVoice(){
   try{await fetch('https://temo-ai.temo75elia.workers.dev',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'push-direct',userId:uid,targetId:directTarget,sessionToken:getToken(),messageId:String(sent.message?.id||sent.messageId||sent.id||('voice-'+Date.now())),message:'ხმოვანი შეტყობინება',senderName:user})})}catch(e){}
  }catch(e){$('voiceStatus').textContent=e.message||'გაგზავნა ვერ მოხერხდა'}
 };
+let activeVoiceButton=null,activeVoiceAudio=null;
+async function startVoicePlayback(button,audio){
+ if(activeVoiceAudio&&activeVoiceAudio!==audio&&!activeVoiceAudio.paused)activeVoiceAudio.pause();
+ activeVoiceButton=button;activeVoiceAudio=audio;
+ button.dataset.voiceIntent='play';button.dataset.voiceStarting='1';
+ try{
+  await audio.play();
+  button.dataset.voiceStarting='0';
+  if(button.dataset.voiceIntent!=='play')audio.pause();
+ }catch(err){
+  button.dataset.voiceStarting='0';button.dataset.voiceIntent='pause';
+  button.textContent='▶ გაგრძელება';
+  $('voiceStatus').textContent=err.message||'დაკვრა ვერ დაიწყო';
+ }
+}
 $('directLog').addEventListener('click',async e=>{
  const b=e.target.closest('.voicePlay');if(!b)return;
- const audio=b._voiceAudio;
- if(audio){
-  if(audio.paused||audio.ended){
-   try{if(audio.ended)audio.currentTime=0;await audio.play();}
-   catch(err){$('voiceStatus').textContent=err.message||'დაკვრა ვერ გაგრძელდა'}
-  }else{
-   audio.pause();
-  }
+ e.preventDefault();e.stopPropagation();
+ if(b.dataset.loading==='1'){
+  b.dataset.voiceIntent=b.dataset.voiceIntent==='play'?'pause':'play';
+  b.textContent=b.dataset.voiceIntent==='pause'?'▶ გაგრძელება':'იტვირთება...';
   return;
  }
- if(b.dataset.loading==='1')return;b.dataset.loading='1';b.textContent='იტვირთება...';
+ const audio=b._voiceAudio;
+ if(audio){
+  if(b.dataset.voiceStarting==='1'){
+   b.dataset.voiceIntent=b.dataset.voiceIntent==='play'?'pause':'play';
+   return;
+  }
+  if(!audio.paused&&!audio.ended){audio.pause();return;}
+  if(audio.ended)audio.currentTime=0;
+  await startVoicePlayback(b,audio);
+  return;
+ }
+ b.dataset.loading='1';b.dataset.voiceIntent='play';b.textContent='იტვირთება...';
  try{
   const r=await fetch(VOICE_API+'/audio/'+encodeURIComponent(b.dataset.voiceId),{headers:{'X-Session-Token':getToken()}});
   if(!r.ok){const j=await r.json().catch(()=>({}));throw Error(j.error||'ხმოვანი ვერ ჩაიტვირთა')}
@@ -462,16 +484,48 @@ $('directLog').addEventListener('click',async e=>{
   const blob=new Blob([data],{type:mime}),src=URL.createObjectURL(blob),player=new Audio();
   player.preload='auto';player.src=src;b._voiceAudio=player;
   let progressFrame=0;
-  const updateProgress=()=>{if(b._voiceAudio!==player)return;const duration=player.duration;if(Number.isFinite(duration)&&duration>0){const progress=Math.max(0,Math.min(100,player.currentTime/duration*100));b.style.setProperty('--voice-progress',progress+'%')}if(!player.paused&&!player.ended)progressFrame=requestAnimationFrame(updateProgress)};
-  const reset=()=>{if(progressFrame)cancelAnimationFrame(progressFrame);b.textContent='▶ მოსმენა';b.style.setProperty('--voice-progress','0%');b.dataset.loading='0';b._voiceAudio=null;URL.revokeObjectURL(src)};
+  const updateProgress=()=>{
+   if(b._voiceAudio!==player)return;
+   if(Number.isFinite(player.duration)&&player.duration>0){
+    const progress=Math.max(0,Math.min(100,player.currentTime/player.duration*100));
+    b.style.setProperty('--voice-progress',progress+'%');
+   }
+   if(!player.paused&&!player.ended)progressFrame=requestAnimationFrame(updateProgress);
+  };
+  const reset=()=>{
+   if(progressFrame)cancelAnimationFrame(progressFrame);
+   b.textContent='▶ მოსმენა';b.style.setProperty('--voice-progress','0%');
+   b.dataset.loading='0';b.dataset.voiceStarting='0';b.dataset.voiceIntent='';
+   b._voiceAudio=null;
+   if(activeVoiceAudio===player){activeVoiceAudio=null;activeVoiceButton=null;}
+   URL.revokeObjectURL(src);
+  };
   b.style.setProperty('--voice-progress','0%');
-  player.ontimeupdate=updateProgress;
-  player.onloadedmetadata=updateProgress;
-  player.onplay=()=>{b.textContent='Ⅱ პაუზა';if(progressFrame)cancelAnimationFrame(progressFrame);progressFrame=requestAnimationFrame(updateProgress)};
-  player.onpause=()=>{if(!player.ended){b.textContent='▶ გაგრძელება';if(progressFrame)cancelAnimationFrame(progressFrame)}};
-  player.onended=reset;player.onerror=reset;
-  await player.play();b.dataset.loading='0';
- }catch(err){b.textContent='▶ მოსმენა';b.dataset.loading='0';$('voiceStatus').textContent=err.message}
+  player.addEventListener('timeupdate',updateProgress);
+  player.addEventListener('loadedmetadata',updateProgress);
+  player.addEventListener('play',()=>{
+   b.textContent='Ⅱ პაუზა';
+   if(progressFrame)cancelAnimationFrame(progressFrame);
+   progressFrame=requestAnimationFrame(updateProgress);
+  });
+  player.addEventListener('pause',()=>{
+   if(!player.ended){
+    b.textContent='▶ გაგრძელება';
+    if(progressFrame)cancelAnimationFrame(progressFrame);
+   }
+  });
+  player.addEventListener('ended',reset,{once:true});
+  player.addEventListener('error',()=>{
+   reset();$('voiceStatus').textContent='ხმოვანი ვერ ჩაიტვირთა';
+  },{once:true});
+  b.dataset.loading='0';
+  if(b.dataset.voiceIntent==='play')await startVoicePlayback(b,player);
+  else b.textContent='▶ გაგრძელება';
+ }catch(err){
+  b.textContent='▶ მოსმენა';b.dataset.loading='0';
+  b.dataset.voiceIntent='';b.dataset.voiceStarting='0';
+  $('voiceStatus').textContent=err.message||'ხმოვანი ვერ ჩაიტვირთა';
+ }
 });
 const showModal=(title,html,fn)=>{$('modalTitle').textContent=title;$('modalBody').innerHTML=html;modalAction=fn;$('modal').classList.add('show')};
 const closeModal=()=>{$('modal').classList.remove('show');modalAction=null};
