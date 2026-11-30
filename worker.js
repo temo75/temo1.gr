@@ -561,8 +561,15 @@ export default {
           const endpoint = String(sub.endpoint || "");
           if (!endpoint || seen.has(endpoint)) continue;
           seen.add(endpoint);
+          // Apple Web Push receives one push; Android keeps its existing 10-push ringing behavior.
+          let isAppleDevice = String(sub.platform || "").toLowerCase().includes("ios");
           try {
-            for (let ring = 0; ring < 10; ring++) {
+            const pushHost = new URL(endpoint).hostname.toLowerCase();
+            if (pushHost.includes("push.apple.com")) isAppleDevice = true;
+          } catch (_) {}
+          try {
+            const ringCount = isAppleDevice ? 1 : 10;
+            for (let ring = 0; ring < ringCount; ring++) {
               if (ring > 0) await new Promise(resolve => setTimeout(resolve, 1200));
               const response = await sendPush(sub, {
                 title: String(sessionData.user.name || body.callerName || "TEMO"),
@@ -570,7 +577,7 @@ export default {
                 icon: "https://temo1.gr/push-video.svg",
                 badge: "https://temo1.gr/badge-T.svg",
                 tag: "temo-video-call-" + callId,
-                renotify: true,
+                renotify: !isAppleDevice,
                 requireInteraction: true,
                 url: "https://temo1.gr/messenger.html"
               }, env);
