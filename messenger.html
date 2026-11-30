@@ -271,6 +271,7 @@ function applyMessengerTheme(name){
 function openMessengerThemes(){applyMessengerTheme(localStorage.getItem('temoMessengerTheme')||'ocean');messengerThemePicker.classList.add('show');messengerThemePicker.setAttribute('aria-hidden','false')}
 function closeMessengerThemes(){messengerThemePicker.classList.remove('show');messengerThemePicker.setAttribute('aria-hidden','true')}
 $('openMessengerThemes').addEventListener('click',openMessengerThemes);
+ $('adminTestSwitch').onclick=()=>{location.href='./messenger-test-20261121.html'};
 $('closeMessengerThemePicker').onclick=closeMessengerThemes;
 document.querySelectorAll('#messengerThemeGrid .themeChoice').forEach(b=>b.onclick=()=>{applyMessengerTheme(b.dataset.theme);closeMessengerThemes()});
 applyMessengerTheme(localStorage.getItem('temoMessengerTheme')||'ocean');
