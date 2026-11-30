@@ -276,6 +276,15 @@ document.querySelectorAll('#messengerThemeGrid .themeChoice').forEach(b=>b.oncli
 applyMessengerTheme(localStorage.getItem('temoMessengerTheme')||'ocean');
 let modalAction=null;
 
+// Tell the service worker whether the video-call screen is currently visible.
+if ('serviceWorker' in navigator) {
+ navigator.serviceWorker.addEventListener('message', event => {
+  if (event.data?.type !== 'TEMO_CHECK_VIDEO_CALL_ACTIVE' || !event.ports?.[0]) return;
+  const callScreen = document.getElementById('videoCall');
+  event.ports[0].postMessage({ active: !!callScreen?.classList.contains('show') && document.visibilityState === 'visible' });
+ });
+}
+
 let messengerPushRegistering=false;
 async function ensureMessengerPush(){
  if(messengerPushRegistering)return;
