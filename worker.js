@@ -587,6 +587,34 @@ export default {
         return new Response(JSON.stringify({ ok: true, sent, failed }), { status: 200, headers: corsHeaders });
       }
 
+      if (action === "push-video-call-stop") {
+        const userId = String(body.userId || "").trim();
+        const targetId = String(body.targetId || "").trim();
+        const callId = String(body.callId || "").replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 128);
+        if (!allowedOrigins.has(requestOrigin)) return new Response(JSON.stringify({ ok: false, error: "Origin not allowed" }), { status: 403, headers: corsHeaders });
+        if (!userId || !targetId || userId === targetId || !callId) return new Response(JSON.stringify({ ok: false, error: "Invalid video call stop" }), { status: 400, headers: corsHeaders });
+        let valid = false;
+        try { valid = await validatePushSession(String(body.sessionToken || ""), userId, env); }
+        catch (_) { return new Response(JSON.stringify({ ok: false, error: "Push authentication unavailable" }), { status: 503, headers: corsHeaders }); }
+        if (!valid) return new Response(JSON.stringify({ ok: false, error: "Authentication required" }), { status: 401, headers: corsHeaders });
+        const all = await pfget("/pushSubscriptions", env) || {};
+        const subscriptions = all[pkey(targetId)] || {};
+        let sent = 0, failed = 0;
+        const seen = new Set();
+        for (const [key, sub] of Object.entries(subscriptions)) {
+          if (sub?.platform !== "android-web-push" || !sub?.endpoint || !sub?.keys?.p256dh || !sub?.keys?.auth) continue;
+          const endpoint = String(sub.endpoint);
+          if (seen.has(endpoint)) continue;
+          seen.add(endpoint);
+          try {
+            const response = await sendPush(sub, { stop: true, tag: "temo-video-call-" + callId }, env, 30);
+            if (response.ok) sent++;
+            else { failed++; if (response.status === 404 || response.status === 410) await pfput("/pushSubscriptions/" + pkey(targetId) + "/" + key, null, env); }
+          } catch (_) { failed++; }
+        }
+        return new Response(JSON.stringify({ ok: true, sent, failed }), { status: 200, headers: corsHeaders });
+      }
+
       if (action === "push-subscribe") {
         const userId = String(body.userId || "").trim();
         if (!allowedOrigins.has(requestOrigin)) return new Response(JSON.stringify({ ok: false, error: 'Origin not allowed' }), { status: 403, headers: corsHeaders });
