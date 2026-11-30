@@ -554,7 +554,8 @@ export default {
         const all = await pfget("/pushSubscriptions", env) || {};
         const recipientKey = pkey(targetId);
         const subscriptions = all[recipientKey] || {};
-        const entries = Object.entries(subscriptions).filter(([key, sub]) => sub?.endpoint && sub?.keys?.p256dh && sub?.keys?.auth);
+        const androidRepeat = body.repeat === true;
+        const entries = Object.entries(subscriptions).filter(([key, sub]) => sub?.endpoint && sub?.keys?.p256dh && sub?.keys?.auth && (!androidRepeat || sub.platform === 'android-web-push'));
         let sent = 0, failed = 0;
         const seen = new Set();
         for (const [key, sub] of entries) {
@@ -617,7 +618,7 @@ export default {
         }
         await pfput('/pushSubscriptions/'+uk+'/'+dk, {
           ...(deviceId ? { deviceId } : {}),
-          platform: String(body.platform || '') === 'android-native' ? 'android-native' : 'web-push',
+          platform: String(body.platform || '') === 'android-native' ? 'android-native' : (String(body.platform || '') === 'android-web-push' ? 'android-web-push' : 'web-push'),
           endpoint,
           expirationTime: subscription.expirationTime ?? null,
           keys: {
