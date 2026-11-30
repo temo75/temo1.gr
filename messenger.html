@@ -311,7 +311,7 @@ async function ensureMessengerPush(){
  if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:key});
  const deviceKey='temoPushDeviceId';let deviceId=localStorage.getItem(deviceKey);
  if(!deviceId){deviceId=crypto.randomUUID?crypto.randomUUID():'d_'+Date.now();localStorage.setItem(deviceKey,deviceId);}
- const response=await fetch(worker,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'push-subscribe',userId:me,sessionToken:session,deviceId,platform:'web-push',subscription:sub.toJSON()})});
+ const response=await fetch(worker,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'push-subscribe',userId:me,sessionToken:session,deviceId,platform:(/Android/i.test(navigator.userAgent)?'android-web-push':'web-push'),subscription:sub.toJSON()})});
  const result=await response.json().catch(()=>({}));
  if(!response.ok||!result.ok)throw Error(result.error||('Push subscribe HTTP '+response.status));
  }finally{messengerPushRegistering=false;}
@@ -643,8 +643,9 @@ async function makePeer(){
  pc.oniceconnectionstatechange=()=>{if(pc){const state=pc.iceConnectionState;console.log('ICE state:',state);if(['failed','disconnected'].includes(state))showStatus('ვიდეოკავშირის პრობლემა: '+state);else if($('status').textContent.startsWith('ICE:'))showStatus('')}};
  pc.onconnectionstatechange=()=>{if(pc){console.log('Peer state:',pc.connectionState);if(['failed','disconnected'].includes(pc.connectionState))showStatus('ვიდეოკავშირის პრობლემა: '+pc.connectionState)}};
 }
+async function closeVideoCallPush(){try{if(!('serviceWorker'in navigator))return;const reg=await navigator.serviceWorker.ready;const notes=await reg.getNotifications();notes.filter(n=>String(n.tag||'').startsWith('temo-video-call')).forEach(n=>n.close())}catch(e){}}
 async function stopVideo(end=true){
- stopRingtone();
+ stopRingtone();closeVideoCallPush();
  if(callTimeout){clearTimeout(callTimeout);callTimeout=null;}
  if(callPoll)clearInterval(callPoll);callPoll=null;
  if(callPushTimer)clearInterval(callPushTimer);callPushTimer=null;callPushBusy=false;
@@ -671,7 +672,7 @@ async function sendOffer(){
 }
 async function acceptVideo(){
  if(!activeCall)return;
- stopRingtone();
+ stopRingtone();closeVideoCallPush();
  try{
 
   activeCall=await call('callGet',{callId:activeCall.id});
@@ -692,10 +693,10 @@ async function acceptVideo(){
   startCallPolling();
  }catch(e){showStatus(e.message||'ზარზე პასუხი ვერ მოხერხდა');await stopVideo()}
 }
-async function sendVideoCallPush(){
- if(!activeCall||callSide!=='caller')return;
+async function sendVideoCallPush(repeat=false){
+ if(!activeCall||callSide!=='caller'||callAnsweredAt)return;
  try{
-  const pr=await fetch('https://temo-ai.temo75elia.workers.dev',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'push-video-call',userId:uid,targetId:selectedPerson?.id||activeCall.targetId,callId:activeCall.id,sessionToken:getToken(),callerName:user})});
+  const pr=await fetch('https://temo-ai.temo75elia.workers.dev',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'push-video-call',userId:uid,targetId:selectedPerson?.id||activeCall.targetId,callId:activeCall.id,sessionToken:getToken(),callerName:user,repeat})});
   const pd=await pr.json().catch(()=>({}));
   if(!pr.ok||!pd.ok||Number(pd.sent||0)<1)console.warn('Video call Push:',pr.status,pd);
  }catch(pushError){console.warn('Video call Push failed:',pushError)}
@@ -704,8 +705,15 @@ function startVideoCallPushRepeat(){
  if(callPushTimer)clearInterval(callPushTimer);
  callPushTimer=null;
  if(callPushBusy||!activeCall||callSide!=='caller')return;
+ const startedAt=Date.now();
  callPushBusy=true;
- sendVideoCallPush().finally(()=>{callPushBusy=false});
+ sendVideoCallPush(false).finally(()=>{callPushBusy=false});
+ callPushTimer=setInterval(()=>{
+  if(!activeCall||callSide!=='caller'||callAnsweredAt||Date.now()-startedAt>=60000){clearInterval(callPushTimer);callPushTimer=null;return;}
+  if(callPushBusy)return;
+  callPushBusy=true;
+  sendVideoCallPush(true).finally(()=>{callPushBusy=false});
+ },5000);
 }
 async function beginVideo(){
  if(!selectedPerson||!contacts.some(x=>x.id===selectedPerson.id))return;
@@ -734,7 +742,7 @@ function startCallPolling(){
    const c=await call('callGet',{callId:activeCall.id});
    if(c.status==='ended'){showStatus('ზარი დასრულდა');setTimeout(()=>{if($('status').textContent==='ზარი დასრულდა')showStatus('')},1500);await stopVideo(false);return}
    if(!pc)return;
-   if(callSide==='caller'&&c.answer){if(!callAnsweredAt)callAnsweredAt=Date.now();stopRingtone();if(callTimeout){clearTimeout(callTimeout);callTimeout=null}if(!remoteReady){await pc.setRemoteDescription(c.answer);remoteReady=true}}
+   if(callSide==='caller'&&c.answer){if(!callAnsweredAt)callAnsweredAt=Date.now();if(callPushTimer)clearInterval(callPushTimer);callPushTimer=null;stopRingtone();if(callTimeout){clearTimeout(callTimeout);callTimeout=null}if(!remoteReady){await pc.setRemoteDescription(c.answer);remoteReady=true}}
    await syncCandidates(c,callSide==='caller'?'callee':'caller');
   }catch(e){console.warn('Call sync',e)}
  },900);
