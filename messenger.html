@@ -906,7 +906,7 @@ $('videoCamera').onclick=()=>{if(localStream){const t=localStream.getVideoTracks
   const dy=Math.max(0,(window.__temoPullY||0)-startY);
   pulling=false;window.__temoPullY=0;
   indicator.style.transform='translate(-50%,-70px)';
-  if(dy>=threshold&&!refreshing){refreshing=true;indicator.textContent='იტვირთება…';indicator.style.transform='translate(-50%,18px)';location.reload()}
+  if(dy>=threshold&&!refreshing){refreshing=true;indicator.textContent='';indicator.style.transform='translate(-50%,18px)';location.reload()}
  };
  document.addEventListener('touchend',e=>{
   if(!pulling)return;
