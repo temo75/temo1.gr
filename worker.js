@@ -145,7 +145,7 @@ async function pvapid(endpoint,env){const aud=new URL(endpoint).origin,h=pb64e(n
 async function pencrypt(sub,payload){const cp=pb64d(sub.keys.p256dh),auth=pb64d(sub.keys.auth),ck=await crypto.subtle.importKey('raw',cp,{name:'ECDH',namedCurve:'P-256'},false,[]),ep=await crypto.subtle.generateKey({name:'ECDH',namedCurve:'P-256'},true,['deriveBits']),epub=new Uint8Array(await crypto.subtle.exportKey('raw',ep.publicKey)),shared=new Uint8Array(await crypto.subtle.deriveBits({name:'ECDH',public:ck},ep.privateKey,256)),prk0=await hkdfExtract(auth,shared),info=pcat(new TextEncoder().encode('WebPush: info\0'),cp,epub),ikm=await hkdfExpand(prk0,info,32),salt=crypto.getRandomValues(new Uint8Array(16)),prk=await hkdfExtract(salt,ikm),cek=await hkdfExpand(prk,new TextEncoder().encode('Content-Encoding: aes128gcm\0'),16),nonce=await hkdfExpand(prk,new TextEncoder().encode('Content-Encoding: nonce\0'),12),ak=await crypto.subtle.importKey('raw',cek,{name:'AES-GCM'},false,['encrypt']),ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv:nonce,tagLength:128},ak,pcat(new TextEncoder().encode(payload),new Uint8Array([2]))));return pcat(salt,new Uint8Array([0,0,16,0]),new Uint8Array([65]),epub,ct);}
 function vapidPublicKeyFromJwk(jwk){const j=typeof jwk==='string'?JSON.parse(jwk):jwk;if(!j||j.kty!=='EC'||j.crv!=='P-256'||!j.d||!j.x||!j.y)throw new Error('Invalid VAPID private JWK');const x=pb64d(j.x),y=pb64d(j.y),d=pb64d(j.d);if(x.length!==32||y.length!==32||d.length!==32)throw new Error('Invalid VAPID P-256 key length');return pb64e(pcat(new Uint8Array([4]),x,y));}
 async function validateVapidPrivateJwk(jwk){const j=typeof jwk==='string'?JSON.parse(jwk):jwk;const privateKey=await crypto.subtle.importKey('jwk',j,{name:'ECDSA',namedCurve:'P-256'},false,['sign']);const publicKey=await crypto.subtle.importKey('jwk',{kty:'EC',crv:'P-256',x:j.x,y:j.y,ext:true,key_ops:['verify']},{name:'ECDSA',namedCurve:'P-256'},false,['verify']);const challenge=new TextEncoder().encode('TEMO VAPID key-pair check');const signature=await crypto.subtle.sign({name:'ECDSA',hash:'SHA-256'},privateKey,challenge);if(!await crypto.subtle.verify({name:'ECDSA',hash:'SHA-256'},publicKey,signature,challenge))throw new Error('VAPID public/private keys do not match');return vapidPublicKeyFromJwk(j);}
-async function sendPush(sub,payload,env){const body=await pencrypt(sub,JSON.stringify(payload)),jwt=await pvapid(sub.endpoint,env),publicKey=vapidPublicKeyFromJwk(env.VAPID_PRIVATE_JWK);return fetch(sub.endpoint,{method:'POST',headers:{TTL:'86400',Urgency:'high','Content-Type':'application/octet-stream','Content-Encoding':'aes128gcm',Authorization:'vapid t='+jwt+', k='+publicKey},body});}
+async function sendPush(sub,payload,env,ttl=86400){const body=await pencrypt(sub,JSON.stringify(payload)),jwt=await pvapid(sub.endpoint,env),publicKey=vapidPublicKeyFromJwk(env.VAPID_PRIVATE_JWK);return fetch(sub.endpoint,{method:'POST',headers:{TTL:String(ttl),Urgency:'high','Content-Type':'application/octet-stream','Content-Encoding':'aes128gcm',Authorization:'vapid t='+jwt+', k='+publicKey},body});}
 
 
 function pkey(id){return encodeURIComponent(String(id||'')).replace(/%/g,'_');}
@@ -561,33 +561,24 @@ export default {
           const endpoint = String(sub.endpoint || "");
           if (!endpoint || seen.has(endpoint)) continue;
           seen.add(endpoint);
-          // Apple Web Push receives one push; Android keeps its existing 10-push ringing behavior.
-          let isAppleDevice = String(sub.platform || "").toLowerCase().includes("ios");
+          // One high-priority call push with a short TTL prevents stale calls
+          // from appearing after the call has already ended.
           try {
-            const pushHost = new URL(endpoint).hostname.toLowerCase();
-            if (pushHost.includes("push.apple.com")) isAppleDevice = true;
-          } catch (_) {}
-          try {
-            const ringCount = isAppleDevice ? 1 : 10;
-            for (let ring = 0; ring < ringCount; ring++) {
-              if (ring > 0) await new Promise(resolve => setTimeout(resolve, 1200));
-              const response = await sendPush(sub, {
-                title: String(sessionData.user.name || body.callerName || "TEMO"),
-                body: "შემომავალი ვიდეოზარი",
-                icon: "https://temo1.gr/push-video.svg",
-                badge: "https://temo1.gr/badge-T.svg",
-                tag: "temo-video-call-" + callId,
-                renotify: !isAppleDevice,
-                requireInteraction: true,
-                url: "https://temo1.gr/messenger.html"
-              }, env);
-              if (response.ok) sent++;
-              else {
-                failed++;
-                if (response.status === 404 || response.status === 410) {
-                  await pfput("/pushSubscriptions/" + recipientKey + "/" + key, null, env);
-                  break;
-                }
+            const response = await sendPush(sub, {
+              title: String(sessionData.user.name || body.callerName || "TEMO"),
+              body: "შემომავალი ვიდეოზარი",
+              icon: "https://temo1.gr/push-video.svg",
+              badge: "https://temo1.gr/badge-T.svg",
+              tag: "temo-video-call-" + callId,
+              renotify: true,
+              requireInteraction: true,
+              url: "https://temo1.gr/messenger.html"
+            }, env, 30);
+            if (response.ok) sent++;
+            else {
+              failed++;
+              if (response.status === 404 || response.status === 410) {
+                await pfput("/pushSubscriptions/" + recipientKey + "/" + key, null, env);
               }
             }
           } catch (_) { failed++; }
