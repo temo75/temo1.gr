@@ -85,16 +85,18 @@ self.addEventListener('push', event => {
   };
 
   event.waitUntil((async () => {
-    // Suppress all TEMO push popups while TEMO is visible in the browser.
-    const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
-    if (windows.some(client => {
-      try {
-        const url = new URL(client.url);
-        return url.origin === self.location.origin &&
-          url.pathname.startsWith(new URL(self.registration.scope).pathname) &&
-          client.visibilityState === 'visible';
-      } catch (_) { return false; }
-    })) return;
+    // Keep video-call alerts visible even when TEMO is already open.
+    if (!isVideoCall) {
+      const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+      if (windows.some(client => {
+        try {
+          const url = new URL(client.url);
+          return url.origin === self.location.origin &&
+            url.pathname.startsWith(new URL(self.registration.scope).pathname) &&
+            client.visibilityState === 'visible';
+        } catch (_) { return false; }
+      })) return;
+    }
     await self.registration.showNotification(title, options);
   })());
 });
