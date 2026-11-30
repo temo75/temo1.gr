@@ -153,6 +153,17 @@ h2{font-size:16px;margin:0 0 12px}.createRow{display:flex;gap:7px;margin-bottom:
 
 /* User requested: compact height for all user-list action buttons */
 #contacts .personActions button,#allUsers .personActions button{height:30px!important;min-height:30px!important;max-height:30px!important;padding-top:0!important;padding-bottom:0!important;box-sizing:border-box!important}
+
+/* Voice playback: compact green oval, with playback progress fill */
+#directLog .voiceMessage .voicePlay{
+ width:52px!important;min-width:52px!important;max-width:52px!important;
+ height:30px!important;min-height:30px!important;max-height:30px!important;
+ padding:0!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;
+ box-sizing:border-box!important;border:0!important;border-radius:999px!important;
+ color:#fff!important;font-size:13px!important;line-height:1!important;
+ background:linear-gradient(to right,#20a65a 0%,#20a65a var(--voice-progress,0%),#174b3b var(--voice-progress,0%),#174b3b 100%)!important;
+ box-shadow:none!important;
+}
 </style>
 <script>
 (function(){
