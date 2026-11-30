@@ -67,6 +67,14 @@ self.addEventListener('push', event => {
     };
   }
 
+  if (data.stop === true) {
+    event.waitUntil((async () => {
+      const notes = await self.registration.getNotifications({ tag: 'temo-video-call' });
+      notes.forEach(notification => notification.close());
+    })());
+    return;
+  }
+
   const title = typeof data.title === 'string' && data.title.length > 0 ? data.title : '\u200B';
 
   const isVideoCall = String(data.tag || '').startsWith('temo-video-call');
