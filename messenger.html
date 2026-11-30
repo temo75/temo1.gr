@@ -671,7 +671,7 @@ function startOutgoingSignature(){
  }catch(e){console.warn('TEMO signature sound:',e)}
 }
 const videoBox=$('videoCall'),remoteVideo=$('remoteVideo'),localVideo=$('localVideo'),videoStage=$('videoStage');
-function showVideo(title){$('videoTitle').textContent=title;localVideo.style.left='';localVideo.style.top='';videoStage.classList.remove('remote-live');videoBox.classList.add('show')}
+function showVideo(title){$('videoTitle').textContent=title;localVideo.style.removeProperty('left');localVideo.style.removeProperty('right');localVideo.style.removeProperty('top');videoStage.classList.remove('remote-live');videoBox.classList.add('show')}
 remoteVideo.addEventListener('playing',()=>videoStage.classList.add('remote-live'));
 remoteVideo.addEventListener('emptied',()=>videoStage.classList.remove('remote-live'));
 let activeCameraFacing='user',cameraSwitchBusy=false,lastPreviewTap=0;
@@ -722,7 +722,7 @@ localVideo.addEventListener('pointermove',e=>{
  const box=videoBox.getBoundingClientRect(),w=localVideo.offsetWidth,h=localVideo.offsetHeight;
  const left=Math.max(0,Math.min(box.width-w,e.clientX-box.left-localVideoDrag.dx));
  const top=Math.max(0,Math.min(box.height-h,e.clientY-box.top-localVideoDrag.dy));
- localVideo.style.left=left+'px';localVideo.style.top=top+'px';
+ localVideo.style.setProperty('left',left+'px','important');localVideo.style.setProperty('right','auto','important');localVideo.style.setProperty('top',top+'px','important');
 });
 function endLocalVideoDrag(e){
  if(!localVideoDrag||localVideoDrag.id!==e.pointerId)return;
