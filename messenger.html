@@ -136,14 +136,15 @@ h2{font-size:16px;margin:0 0 12px}.createRow{display:flex;gap:7px;margin-bottom:
  stroke-linecap:round;stroke-linejoin:round;
 }
 #videoCall .videoControls #videoMute.is-muted,#videoCall .videoControls #videoCamera.is-off{opacity:.45}
-#videoCall .videoControls button.danger{
- min-width:150px;border:0;border-radius:32px;background:#e53945;
- font-size:17px;font-weight:700;
-}
+#videoCall .videoControls button.danger,
 #videoCall .videoControls button.primary{
- min-width:150px;border:0;border-radius:32px;background:#16a765;
- font-size:17px;font-weight:700;
+ width:60px;min-width:60px;height:60px;min-height:60px;padding:0;
+ display:grid;place-items:center;border:0;border-radius:50%;
+ color:#fff;font-size:27px;font-weight:700;
 }
+#videoCall .videoControls button.danger{background:#e53945}
+#videoCall .videoControls button.primary{background:#16a765}
+#videoCall .videoControls button[hidden]{display:none!important}
 @media(max-width:420px){
  #videoCall .videoControls{gap:10px}
  #videoCall .videoControls button{min-width:54px;min-height:54px}
@@ -270,7 +271,7 @@ h2{font-size:16px;margin:0 0 12px}.createRow{display:flex;gap:7px;margin-bottom:
 
 
 </style>
-<div id="videoCall"><div class="videoBox"><h2 id="videoTitle">ვიდეოზარი</h2><div id="videoStage"><div id="callWaitingVisual" aria-hidden="true"><div class="goldOrbit orbitOne"></div><div class="goldOrbit orbitTwo"></div><div class="goldOrbit orbitThree"></div><div class="goldOrbitCore"></div></div><video id="remoteVideo" autoplay playsinline></video><video id="localVideo" autoplay muted playsinline></video></div><div class="videoControls"><button id="videoMute" aria-label="მიკროფონი"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3m-4 0h8"/></svg></button><button id="videoCamera" aria-label="კამერა"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3l2-2h6l2 2h3a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2Z"/><circle cx="12" cy="13" r="4"/></svg></button><button class="danger" id="videoHangup">☎️ გათიშვა</button></div></div></div>
+<div id="videoCall"><div class="videoBox"><h2 id="videoTitle">ვიდეოზარი</h2><div id="videoStage"><div id="callWaitingVisual" aria-hidden="true"><div class="goldOrbit orbitOne"></div><div class="goldOrbit orbitTwo"></div><div class="goldOrbit orbitThree"></div><div class="goldOrbitCore"></div></div><video id="remoteVideo" autoplay playsinline></video><video id="localVideo" autoplay muted playsinline></video></div><div class="videoControls"><button id="videoMute" aria-label="მიკროფონი"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3m-4 0h8"/></svg></button><button id="videoCamera" aria-label="კამერა"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3l2-2h6l2 2h3a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2Z"/><circle cx="12" cy="13" r="4"/></svg></button><button class="primary" id="videoAnswer" aria-label="პასუხი" title="პასუხი" hidden>📞</button><button class="danger" id="videoHangup" aria-label="გათიშვა" title="გათიშვა">☎</button></div></div></div>
 <script>
 (()=>{
 const API='https://temo1-firebase-bridge.temo75elia.workers.dev',user=localStorage.getItem('temoWorkTrackerUser')||'',uid=localStorage.getItem('temoWorkTrackerUserId')||'';
@@ -857,14 +858,10 @@ function startIncomingPolling(){
 }
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&!activeCall)checkIncoming()});
 function setVideoAction(mode){
- const button=$('videoHangup');
- if(mode==='answer'){
-  button.classList.remove('danger');button.classList.add('primary');
-  button.textContent='📞 პასუხი';button.onclick=acceptVideo;
- }else{
-  button.classList.remove('primary');button.classList.add('danger');
-  button.textContent='☎️ გათიშვა';button.onclick=()=>stopVideo(true);
- }
+ const answerButton=$('videoAnswer'),hangupButton=$('videoHangup');
+ answerButton.hidden=mode!=='answer';
+ answerButton.onclick=acceptVideo;
+ hangupButton.onclick=()=>stopVideo(true);
 }
 setVideoAction('hangup');
 $('videoMute').onclick=()=>{if(localStream){const t=localStream.getAudioTracks()[0];if(t){t.enabled=!t.enabled;$('videoMute').classList.toggle('is-muted',!t.enabled)}}};
