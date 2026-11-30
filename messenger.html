@@ -161,7 +161,7 @@ h2{font-size:16px;margin:0 0 12px}.createRow{display:flex;gap:7px;margin-bottom:
  padding:0 12px!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;
  box-sizing:border-box!important;border:0!important;border-radius:999px!important;
  color:#fff!important;font-size:13px!important;font-weight:700!important;line-height:1!important;
- background:linear-gradient(to right,#20a65a 0%,#20a65a var(--voice-progress,0%),#174b3b var(--voice-progress,0%),#174b3b 100%)!important;
+ background:linear-gradient(to right,#20e879 0%,#20e879 var(--voice-progress,0%),#123d52 var(--voice-progress,0%),#123d52 100%)!important;
  box-shadow:none!important;white-space:nowrap!important;
 }
 </style>
@@ -457,9 +457,12 @@ $('directLog').addEventListener('click',async e=>{
   const blob=new Blob([data],{type:mime}),src=URL.createObjectURL(blob),audio=new Audio();
   audio.preload='auto';audio.src=src;b._voiceAudio=audio;
   const reset=()=>{b.textContent='▶ მოსმენა';b.style.setProperty('--voice-progress','0%');b.dataset.loading='0';b._voiceAudio=null;URL.revokeObjectURL(src)};
+  b.style.setProperty('--voice-progress','0%');
   audio.ontimeupdate=()=>{if(audio.duration>0){const progress=Math.min(100,audio.currentTime/audio.duration*100);b.style.setProperty('--voice-progress',progress+'%')}};
+  audio.onplay=()=>{b.textContent='Ⅱ პაუზა'};
+  audio.onpause=()=>{if(!audio.ended)b.textContent='▶ გაგრძელება'};
   audio.onended=reset;audio.onerror=reset;
-  await audio.play();b.textContent='▶ გაგრძელება';b.dataset.loading='0';
+  await audio.play();b.dataset.loading='0';
  }catch(err){b.textContent='▶ მოსმენა';b.dataset.loading='0';$('voiceStatus').textContent=err.message}
 });
 const showModal=(title,html,fn)=>{$('modalTitle').textContent=title;$('modalBody').innerHTML=html;modalAction=fn;$('modal').classList.add('show')};
