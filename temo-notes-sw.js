@@ -95,28 +95,9 @@ self.addEventListener('push', event => {
       } catch (_) { return false; }
     });
 
-    if (isVideoCall) {
-      // Suppress only when the actual video-call screen is open and visible.
-      const checks = visibleWindows.map(client => new Promise(resolve => {
-        const channel = new MessageChannel();
-        const timer = setTimeout(() => { channel.port1.close(); resolve(false); }, 1200);
-        channel.port1.onmessage = event => {
-          clearTimeout(timer);
-          resolve(event.data === true || event.data?.active === true);
-          channel.port1.close();
-        };
-        try {
-          client.postMessage({ type: 'TEMO_CHECK_VIDEO_CALL_ACTIVE' }, [channel.port2]);
-        } catch (_) {
-          clearTimeout(timer);
-          channel.port1.close();
-          resolve(false);
-        }
-      }));
-      if ((await Promise.all(checks)).some(Boolean)) return;
-    } else if (visibleWindows.length) {
-      return;
-    }
+    // Always show video-call pushes, even if Android reports a stale visible tab.
+    // Suppress only ordinary reminders while TEMO is already visible.
+    if (!isVideoCall && visibleWindows.length) return;
 
     await self.registration.showNotification(title, options);
   })());
