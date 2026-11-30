@@ -651,7 +651,7 @@ async function stopVideo(end=true){
  if(callPoll)clearInterval(callPoll);callPoll=null;
  if(callPushTimer)clearInterval(callPushTimer);callPushTimer=null;callPushBusy=false;
  const endingCall=activeCall;
- if(end&&endingCall){sendVideoCallPushStop(endingCall);try{await call('callEnd',{callId:endingCall.id})}catch(e){console.warn('Call end sync:',e)}}
+ if(end&&endingCall){if(callAnsweredAt)sendVideoCallPushStop(endingCall);try{await call('callEnd',{callId:endingCall.id})}catch(e){console.warn('Call end sync:',e)}}
  if(endingCall&&callSide==='caller'&&!callRecordSaved&&callStartedAt){
   callRecordSaved=true;
   const targetId=String(endingCall.targetId||selectedPerson?.id||directTarget||'');
@@ -706,15 +706,8 @@ function startVideoCallPushRepeat(){
  if(callPushTimer)clearInterval(callPushTimer);
  callPushTimer=null;
  if(callPushBusy||!activeCall||callSide!=='caller')return;
- const startedAt=Date.now();
  callPushBusy=true;
  sendVideoCallPush(false).finally(()=>{callPushBusy=false});
- callPushTimer=setInterval(()=>{
-  if(!activeCall||callSide!=='caller'||callAnsweredAt||Date.now()-startedAt>=60000){clearInterval(callPushTimer);callPushTimer=null;return;}
-  if(callPushBusy)return;
-  callPushBusy=true;
-  sendVideoCallPush(true).finally(()=>{callPushBusy=false});
- },3000);
 }
 async function beginVideo(){
  if(!selectedPerson||!contacts.some(x=>x.id===selectedPerson.id))return;
