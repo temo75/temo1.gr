@@ -644,13 +644,14 @@ async function makePeer(){
  pc.onconnectionstatechange=()=>{if(pc){console.log('Peer state:',pc.connectionState);if(['failed','disconnected'].includes(pc.connectionState))showStatus('ვიდეოკავშირის პრობლემა: '+pc.connectionState)}};
 }
 async function closeVideoCallPush(){try{if(!('serviceWorker'in navigator))return;const reg=await navigator.serviceWorker.ready;const notes=await reg.getNotifications();notes.filter(n=>String(n.tag||'').startsWith('temo-video-call')).forEach(n=>n.close())}catch(e){}}
+async function sendVideoCallPushStop(call){if(!call||callSide!=='caller')return;const targetId=String(call.targetId||selectedPerson?.id||'');if(!targetId)return;try{await fetch('https://temo-ai.temo75elia.workers.dev',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'push-video-call-stop',userId:uid,targetId,callId:call.id,sessionToken:getToken()})})}catch(e){console.warn('Video call Push stop:',e)}}
 async function stopVideo(end=true){
  stopRingtone();closeVideoCallPush();
  if(callTimeout){clearTimeout(callTimeout);callTimeout=null;}
  if(callPoll)clearInterval(callPoll);callPoll=null;
  if(callPushTimer)clearInterval(callPushTimer);callPushTimer=null;callPushBusy=false;
  const endingCall=activeCall;
- if(end&&endingCall){try{await call('callEnd',{callId:endingCall.id})}catch(e){console.warn('Call end sync:',e)}}
+ if(end&&endingCall){await sendVideoCallPushStop(endingCall);try{await call('callEnd',{callId:endingCall.id})}catch(e){console.warn('Call end sync:',e)}}
  if(endingCall&&callSide==='caller'&&!callRecordSaved&&callStartedAt){
   callRecordSaved=true;
   const targetId=String(endingCall.targetId||selectedPerson?.id||directTarget||'');
