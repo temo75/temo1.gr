@@ -85,11 +85,16 @@ self.addEventListener('push', event => {
   };
 
   event.waitUntil((async () => {
-    // Do not pop a note-reminder notification over an already open TEMO page.
-    if (String(data.tag || '').startsWith('temo-note-')) {
-      const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
-      if (windows.some(client => client.visibilityState === 'visible')) return;
-    }
+    // Suppress all TEMO push popups while TEMO is visible in the browser.
+    const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    if (windows.some(client => {
+      try {
+        const url = new URL(client.url);
+        return url.origin === self.location.origin &&
+          url.pathname.startsWith(new URL(self.registration.scope).pathname) &&
+          client.visibilityState === 'visible';
+      } catch (_) { return false; }
+    })) return;
     await self.registration.showNotification(title, options);
   })());
 });
