@@ -164,6 +164,11 @@ h2{font-size:16px;margin:0 0 12px}.createRow{display:flex;gap:7px;margin-bottom:
  background:linear-gradient(#20e879,#20e879) left center / var(--voice-progress,0%) 100% no-repeat,#123d52!important;
  box-shadow:none!important;white-space:nowrap!important;
 }
+/* Keep incoming and outgoing voice player layout identical */
+#directLog .msg .voiceMessage{display:flex!important;align-items:center!important;justify-content:flex-start!important;gap:6px!important;text-align:left!important}
+#directLog .msg.mine .voiceMessage{justify-content:flex-start!important;text-align:left!important}
+#directLog .msg .voiceMessage .voicePlay{flex:0 0 auto!important;vertical-align:middle!important}
+
 </style>
 <script>
 (function(){
