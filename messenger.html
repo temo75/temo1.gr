@@ -336,7 +336,7 @@ async function ensureMessengerPush(){
 }
 const call=async(op,data={})=>{const r=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'messenger',op,...data,sessionToken:getToken()})});const j=await r.json();if(!r.ok)throw new Error(j.error||'შეცდომა');return j};
 const VOICE_API='https://temo-messenger-test-voice.temo75elia.workers.dev';
-let voiceRecorder=null,voiceChunks=[],pendingVoice=null,voiceStartedAt=0,voiceDurationMs=0,voiceHoldActive=false,voiceReleasePending=false,voiceStarting=false,voiceLimitTimer=null,voicePaused=false,voiceActiveMs=0,voiceActiveStart=0;
+let voiceRecorder=null,voiceChunks=[],pendingVoice=null,voiceStartedAt=0,voiceDurationMs=0,voiceHoldActive=false,voiceReleasePending=false,voiceStarting=false,voiceLimitTimer=null,voicePaused=false,voiceActiveMs=0,voiceActiveStart=0,voiceReleaseTimer=null;
 const photoButton=$('photoPick'),photoInput=$('photoInput'),cameraButton=$('cameraPick'),cameraInput=$('cameraInput');const photoHdButton=$('photoHd'),photoQualityMenu=$('photoQualityMenu');let sendPhotoOriginal=false;photoHdButton.onclick=()=>{sendPhotoOriginal=!sendPhotoOriginal;photoHdButton.classList.toggle('active',sendPhotoOriginal);photoHdButton.setAttribute('aria-pressed',String(sendPhotoOriginal));photoHdButton.textContent=sendPhotoOriginal?'HD: ჩართულია':'HD: გამორთული'};const attachMenuButton=$('attachMenuButton'),emojiButton=$('emojiButton'),emojiPicker=$('emojiPicker');
 const emojiChoices=['😀','😂','😍','🥰','😘','😉','😊','😎','😭','😢','😡','👍','❤️','🔥','👏','🙏','🎉','🤔'];
 emojiPicker.innerHTML=emojiChoices.map(e=>'<button type="button">'+e+'</button>').join('');
@@ -396,6 +396,7 @@ function stopVoiceHold(){
  if(voiceRecorder&&voiceRecorder.state!=='inactive'){voiceRecorder.stop();$('voiceStatus').textContent='ჩანაწერი მზადდება...'}
 }
 const voicePauseButton=$('voicePauseButton');
+voicePauseButton.addEventListener('pointerdown',()=>{if(voiceReleaseTimer){clearTimeout(voiceReleaseTimer);voiceReleaseTimer=null;}});
 voicePauseButton.addEventListener('click',e=>{
  e.preventDefault();e.stopPropagation();
  if(!voiceRecorder||voiceRecorder.state==='inactive')return;
@@ -414,7 +415,7 @@ voicePauseButton.addEventListener('click',e=>{
 });
 
 voiceButton.addEventListener('pointerdown',e=>{if(e.button!==undefined&&e.button!==0)return;e.preventDefault();beginVoiceHold()});
-voiceButton.addEventListener('pointerup',e=>{e.preventDefault();stopVoiceHold()});
+voiceButton.addEventListener('pointerup',e=>{e.preventDefault();if(voiceReleaseTimer)clearTimeout(voiceReleaseTimer);voiceReleaseTimer=setTimeout(()=>{voiceReleaseTimer=null;stopVoiceHold()},700)});
 voiceButton.addEventListener('pointercancel',stopVoiceHold);
 voiceButton.addEventListener('lostpointercapture',()=>{if(voiceHoldActive)stopVoiceHold()});
 voiceButton.addEventListener('contextmenu',e=>e.preventDefault());
