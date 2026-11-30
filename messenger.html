@@ -432,6 +432,11 @@ async function sendPendingVoice(){
 };
 $('directLog').addEventListener('click',async e=>{
  const b=e.target.closest('.voicePlay');if(!b)return;
+ if(b._voiceAudio){
+  if(!b._voiceAudio.paused){b._voiceAudio.pause();b.textContent='Ⅱ';}
+  else{try{await b._voiceAudio.play();b.textContent='▶';}catch(err){$('voiceStatus').textContent=err.message}}
+  return;
+ }
  if(b.dataset.loading==='1')return;b.dataset.loading='1';b.textContent='იტვირთება...';
  try{
   const r=await fetch(VOICE_API+'/audio/'+encodeURIComponent(b.dataset.voiceId),{headers:{'X-Session-Token':getToken()}});
@@ -439,11 +444,11 @@ $('directLog').addEventListener('click',async e=>{
   const data=await r.arrayBuffer();
   const mime=b.dataset.voiceMime||r.headers.get('Content-Type')||'audio/mp4';
   const blob=new Blob([data],{type:mime}),src=URL.createObjectURL(blob),audio=new Audio();
-  audio.preload='auto';audio.src=src;
-  b.textContent='Ⅱ დაკვრა';audio.onended=()=>{b.textContent='▶ მოსმენა';URL.revokeObjectURL(src);b.dataset.loading='0'};
-  audio.onerror=()=>{b.textContent='▶ მოსმენა';URL.revokeObjectURL(src);b.dataset.loading='0'};
-  await audio.play();
- }catch(err){b.textContent='▶ მოსმენა';b.dataset.loading='0';$('voiceStatus').textContent=err.message}
+  audio.preload='auto';audio.src=src;b._voiceAudio=audio;
+  const reset=()=>{b.textContent='■';b.dataset.loading='0';b._voiceAudio=null;URL.revokeObjectURL(src)};
+  audio.onended=reset;audio.onerror=reset;
+  await audio.play();b.textContent='▶';b.dataset.loading='0';
+ }catch(err){b.textContent='■';b.dataset.loading='0';$('voiceStatus').textContent=err.message}
 });
 const showModal=(title,html,fn)=>{$('modalTitle').textContent=title;$('modalBody').innerHTML=html;modalAction=fn;$('modal').classList.add('show')};
 const closeModal=()=>{$('modal').classList.remove('show');modalAction=null};
@@ -865,7 +870,7 @@ function linkifyMessage(value){
  return out+esc(text.slice(last));
 }
 const VOICE_RE=/^\[\[TEMO_VOICE:([^:]+):([^:]+):(\d+)\]\]$/;
-function voiceMarkup(text){const m=String(text||'').match(VOICE_RE);if(!m)return null;const createdAt=Number(String(m[1]).split('_',1)[0]);if(Number.isFinite(createdAt)&&createdAt>0&&Date.now()-createdAt>=86400000)return '<div class="voiceMessage"><span class="muted">ვადა ამოიწურა</span></div>';return '<div class="voiceMessage"><button type="button" class="voicePlay" data-voice-id="'+esc(m[1])+'" data-voice-mime="'+esc(decodeURIComponent(m[2]))+'">▶ მოსმენა</button><span class="muted">'+Math.max(1,Math.round(Number(m[3])/1000))+' წმ.</span></div>'}
+function voiceMarkup(text){const m=String(text||'').match(VOICE_RE);if(!m)return null;const createdAt=Number(String(m[1]).split('_',1)[0]);if(Number.isFinite(createdAt)&&createdAt>0&&Date.now()-createdAt>=86400000)return '<div class="voiceMessage"><span class="muted">ვადა ამოიწურა</span></div>';return '<div class="voiceMessage"><button type="button" class="voicePlay" data-voice-id="'+esc(m[1])+'" data-voice-mime="'+esc(decodeURIComponent(m[2]))+'">■</button><span class="muted">'+Math.max(1,Math.round(Number(m[3])/1000))+' წმ.</span></div>'}
 const IMAGE_RE=/^\[\[TEMO_IMAGE:([^:]+):([^:]+)\]\]$/;
 const imageObjectUrls=new Map();
 function imageMarkup(value){const m=String(value||'').match(IMAGE_RE);if(!m)return null;const stamp=Number(m[1].replace(/^img_/,'').split('_',1)[0]);if(!Number.isFinite(stamp)||Date.now()-stamp>=172800000)return '<div class="muted">ფოტოს შენახვის ვადა ამოიწურა</div>';let mime='image/jpeg';try{mime=decodeURIComponent(m[2])}catch{}return '<div class="chatImageWrap"><img class="chatImage" data-image-id="'+esc(m[1])+'" data-image-type="'+esc(mime)+'" alt="" loading="eager"></div>'}
