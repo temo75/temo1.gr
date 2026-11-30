@@ -700,15 +700,12 @@ function startVideoCallPushRepeat(){
 }
 async function beginVideo(){
  if(!selectedPerson||!contacts.some(x=>x.id===selectedPerson.id))return;
- showVideo('ვურეკავ: '+selectedPerson.name);
+ showVideo('კამერას ვრთავ...');
  try{
-  activeCall=await call('callCreate',{targetId:selectedPerson.id});callSide='caller';callStartedAt=Date.now();callAnsweredAt=0;callRecordSaved=false;
-  stopRingtone();startOutgoingSignature();
+  await startMedia();activeCall=await call('callCreate',{targetId:selectedPerson.id});callSide='caller';callStartedAt=Date.now();callAnsweredAt=0;callRecordSaved=false;
+  showVideo('ვურეკავ: '+selectedPerson.name);stopRingtone();startOutgoingSignature();
   callTimeout=setTimeout(()=>{if(activeCall&&callSide==='caller'&&!remoteReady){showStatus('ზარზე პასუხი არ არის');stopVideo(true)}},60000);
-  // Send the incoming-call push immediately after creating the call, before waiting for camera permission.
-  startVideoCallPushRepeat();
-  await startMedia();
-  await sendOffer();startCallPolling();
+  startVideoCallPushRepeat();await sendOffer();startCallPolling();
  }catch(e){showStatus(e.message||'ვიდეოზარი ვერ დაიწყო');await stopVideo()}
 }
 async function syncCandidates(data,side){
