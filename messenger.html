@@ -651,7 +651,7 @@ async function stopVideo(end=true){
  if(callPoll)clearInterval(callPoll);callPoll=null;
  if(callPushTimer)clearInterval(callPushTimer);callPushTimer=null;callPushBusy=false;
  const endingCall=activeCall;
- if(end&&endingCall){await sendVideoCallPushStop(endingCall);try{await call('callEnd',{callId:endingCall.id})}catch(e){console.warn('Call end sync:',e)}}
+ if(end&&endingCall){sendVideoCallPushStop(endingCall);try{await call('callEnd',{callId:endingCall.id})}catch(e){console.warn('Call end sync:',e)}}
  if(endingCall&&callSide==='caller'&&!callRecordSaved&&callStartedAt){
   callRecordSaved=true;
   const targetId=String(endingCall.targetId||selectedPerson?.id||directTarget||'');
@@ -714,7 +714,7 @@ function startVideoCallPushRepeat(){
   if(callPushBusy)return;
   callPushBusy=true;
   sendVideoCallPush(true).finally(()=>{callPushBusy=false});
- },5000);
+ },3000);
 }
 async function beginVideo(){
  if(!selectedPerson||!contacts.some(x=>x.id===selectedPerson.id))return;
