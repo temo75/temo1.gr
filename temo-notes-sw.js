@@ -85,18 +85,39 @@ self.addEventListener('push', event => {
   };
 
   event.waitUntil((async () => {
-    // Keep video-call alerts visible even when TEMO is already open.
-    if (!isVideoCall) {
-      const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
-      if (windows.some(client => {
+    const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    const visibleWindows = windows.filter(client => {
+      try {
+        const url = new URL(client.url);
+        return url.origin === self.location.origin &&
+          url.pathname.startsWith(new URL(self.registration.scope).pathname) &&
+          client.visibilityState === 'visible';
+      } catch (_) { return false; }
+    });
+
+    if (isVideoCall) {
+      // Suppress only when the actual video-call screen is open and visible.
+      const checks = visibleWindows.map(client => new Promise(resolve => {
+        const channel = new MessageChannel();
+        const timer = setTimeout(() => { channel.port1.close(); resolve(false); }, 1200);
+        channel.port1.onmessage = event => {
+          clearTimeout(timer);
+          resolve(event.data === true || event.data?.active === true);
+          channel.port1.close();
+        };
         try {
-          const url = new URL(client.url);
-          return url.origin === self.location.origin &&
-            url.pathname.startsWith(new URL(self.registration.scope).pathname) &&
-            client.visibilityState === 'visible';
-        } catch (_) { return false; }
-      })) return;
+          client.postMessage({ type: 'TEMO_CHECK_VIDEO_CALL_ACTIVE' }, [channel.port2]);
+        } catch (_) {
+          clearTimeout(timer);
+          channel.port1.close();
+          resolve(false);
+        }
+      }));
+      if ((await Promise.all(checks)).some(Boolean)) return;
+    } else if (visibleWindows.length) {
+      return;
     }
+
     await self.registration.showNotification(title, options);
   })());
 });
