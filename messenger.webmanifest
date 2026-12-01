@@ -1,0 +1,17 @@
+{
+  "name": "TEMO Messenger",
+  "short_name": "Messenger",
+  "start_url": "./messenger-login.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#03060b",
+  "theme_color": "#061b3d",
+  "icons": [
+    {
+      "src": "./messenger-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
