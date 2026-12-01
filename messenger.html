@@ -350,6 +350,7 @@ function ensureMessengerPush(){
  if(messengerPushRegisterPromise)return messengerPushRegisterPromise;
  messengerPushRegisterPromise=(async()=>{
  try{
+ if(localStorage.getItem('temoDesktopPushDisabled')==='yes')return;
  if(location.origin!=='https://temo1.gr'||Notification.permission!=='granted'||!('serviceWorker'in navigator)||!('PushManager'in window))return;
  const session=getToken();
  if(!session)return;
@@ -383,18 +384,42 @@ if(desktopPushButton){
  const isLaptop=!/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)&&!(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
  desktopPushButton.hidden=!isLaptop;
  if(isLaptop){
-  desktopPushButton.onclick=async()=>{
-   try{
-    if(!('Notification'in window))throw Error('ამ ბრაუზერს Push შეტყობინებები არ აქვს');
-    let permission=Notification.permission;
-    if(permission==='default')permission=await Notification.requestPermission();
-    if(permission!=='granted')throw Error('ბრაუზერის პარამეტრებში ჩართე შეტყობინებების ნებართვა');
-    await ensureMessengerPush();
-    desktopPushButton.textContent='🔔✓';
-    showStatus('ლეპტოპის Push შეტყობინებები ჩართულია');
-   }catch(e){showStatus(e.message||'Push ვერ ჩაირთო')}
+  const setDesktopPushState=enabled=>{
+   desktopPushButton.textContent=enabled?'🔔✓':'🔔';
+   desktopPushButton.title=enabled?'Push შეტყობინებების გამორთვა':'Push შეტყობინებების ჩართვა';
+   desktopPushButton.setAttribute('aria-label',desktopPushButton.title);
   };
-  if('Notification'in window&&Notification.permission==='granted')desktopPushButton.textContent='🔔✓';
+  const getDesktopPushSubscription=async()=>{
+   if(!('serviceWorker'in navigator)||!('PushManager'in window))return null;
+   const reg=await navigator.serviceWorker.getRegistration('/');
+   return reg?await reg.pushManager.getSubscription():null;
+  };
+  desktopPushButton.onclick=async()=>{
+   desktopPushButton.disabled=true;
+   try{
+    const current=await getDesktopPushSubscription();
+    const enabled=localStorage.getItem('temoDesktopPushDisabled')!=='yes'&&!!current&&Notification.permission==='granted';
+    if(enabled){
+     localStorage.setItem('temoDesktopPushDisabled','yes');
+     await current.unsubscribe();
+     setDesktopPushState(false);
+     showStatus('ლეპტოპის Push შეტყობინებები გამორთულია');
+    }else{
+     localStorage.removeItem('temoDesktopPushDisabled');
+     if(!('Notification'in window))throw Error('ამ ბრაუზერს Push შეტყობინებები არ აქვს');
+     let permission=Notification.permission;
+     if(permission==='default')permission=await Notification.requestPermission();
+     if(permission!=='granted')throw Error('ბრაუზერის პარამეტრებში ჩართე შეტყობინებების ნებართვა');
+     await ensureMessengerPush();
+     const subscription=await getDesktopPushSubscription();
+     if(!subscription)throw Error('Push გამოწერა ვერ გააქტიურდა');
+     setDesktopPushState(true);
+     showStatus('ლეპტოპის Push შეტყობინებები ჩართულია');
+    }
+   }catch(e){showStatus(e.message||'Push პარამეტრის შეცვლა ვერ მოხერხდა')}
+   finally{desktopPushButton.disabled=false}
+  };
+  setDesktopPushState(localStorage.getItem('temoDesktopPushDisabled')!=='yes'&&'Notification'in window&&Notification.permission==='granted');
  }
 }
 const call=async(op,data={})=>{const r=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'messenger',op,...data,sessionToken:getToken()})});const j=await r.json();if(!r.ok)throw new Error(j.error||'შეცდომა');return j};
