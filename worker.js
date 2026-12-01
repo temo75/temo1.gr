@@ -468,6 +468,7 @@ export default {
               badge: "https://temo1.gr/badge-T.svg",
               tag: "temo-chat-" + messageId,
               renotify: false,
+              desktopOnly: sub.platform === "desktop-web-push",
               url: "https://temo1.gr/messenger.html?chat=" + encodeURIComponent(userId) + "&messageId=" + encodeURIComponent(messageId)
             }, env);
             if (response.ok) sent++;
@@ -646,7 +647,7 @@ export default {
         }
         await pfput('/pushSubscriptions/'+uk+'/'+dk, {
           ...(deviceId ? { deviceId } : {}),
-          platform: String(body.platform || '') === 'android-native' ? 'android-native' : (String(body.platform || '') === 'android-web-push' ? 'android-web-push' : 'web-push'),
+          platform: String(body.platform || '') === 'android-native' ? 'android-native' : (String(body.platform || '') === 'android-web-push' ? 'android-web-push' : (String(body.platform || '') === 'desktop-web-push' ? 'desktop-web-push' : 'web-push')),
           endpoint,
           expirationTime: subscription.expirationTime ?? null,
           keys: {
