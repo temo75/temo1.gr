@@ -175,6 +175,8 @@ h2{font-size:16px;margin:0 0 12px}.createRow{display:flex;gap:7px;margin-bottom:
 
 #directLog .msg .voiceMessage .voicePlay{flex:0 0 auto!important;vertical-align:middle!important}
 
+.desktopMessengerPush{display:none!important}
+@media(min-width:681px){.desktopMessengerPush{display:inline-grid;place-items:center;width:32px;height:32px;min-width:32px;padding:0;border:0;border-radius:50%;background:transparent;color:var(--blue);font-size:20px;line-height:1;box-shadow:none}.desktopMessengerPush:hover{background:#2999df22}}
 .desktopMessengerRefresh{display:none!important}
 @media(min-width:901px){header .brand{display:flex;align-items:center;gap:12px}.desktopMessengerRefresh{display:inline-grid!important;place-items:center;width:34px;height:34px;min-width:34px;padding:0;border:0;border-radius:50%;background:transparent;color:var(--blue);font-size:29px;line-height:1;box-shadow:none}.desktopMessengerRefresh:hover{background:#2999df22}.desktopMessengerRefresh:active{transform:rotate(35deg)}}
 
@@ -237,7 +239,7 @@ h2{font-size:16px;margin:0 0 12px}.createRow{display:flex;gap:7px;margin-bottom:
 </head>
 <body>
 <div class="app" id="app" hidden>
-<header><div class="brandBlock"><div class="brand"><span>MESSENGER</span><button type="button" class="desktopMessengerRefresh" aria-label="განახლება" title="განახლება" onclick="location.reload()">⟳</button></div><div class="user" id="userName"></div></div><button type="button" id="adminTestSwitch" class="adminTestSwitch" aria-label="ტესტის ჩატზე გადასვლა" title="ტესტის ჩატზე გადასვლა" hidden>⇄</button><button type="button" id="openMessengerThemes" class="messengerThemeButton" aria-label="თემები" title="თემები">🎨</button></header>
+<header><div class="brandBlock"><div class="brand"><span>MESSENGER</span><button type="button" id="desktopMessengerPush" class="desktopMessengerPush" aria-label="Push შეტყობინებების ჩართვა" title="Push შეტყობინებების ჩართვა">🔔</button><button type="button" class="desktopMessengerRefresh" aria-label="განახლება" title="განახლება" onclick="location.reload()">⟳</button></div><div class="user" id="userName"></div></div><button type="button" id="adminTestSwitch" class="adminTestSwitch" aria-label="ტესტის ჩატზე გადასვლა" title="ტესტის ჩატზე გადასვლა" hidden>⇄</button><button type="button" id="openMessengerThemes" class="messengerThemeButton" aria-label="თემები" title="თემები">🎨</button></header>
 <div class="usersBack"><button type="button" onclick="location.href='/'" aria-label="უკან დაბრუნება" title="უკან დაბრუნება"><svg viewBox="0 0 24 24" aria-hidden="true" width="25" height="25" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5m0 0 7-7m-7 7 7 7"/></svg></button></div>
 <div class="layout">
 <section class="panel" style="margin-top:14px"><h2>მეგობრები</h2><div id="incomingRequests" class="muted"></div><div id="contacts" class="groupList" style="margin-bottom:12px"></div><div id="allUsers" class="groupList"></div></section>
@@ -358,10 +360,29 @@ async function ensureMessengerPush(){
  if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:key});
  const deviceKey='temoPushDeviceId';let deviceId=localStorage.getItem(deviceKey);
  if(!deviceId){deviceId=crypto.randomUUID?crypto.randomUUID():'d_'+Date.now();localStorage.setItem(deviceKey,deviceId);}
- const response=await fetch(worker,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'push-subscribe',userId:me,sessionToken:session,deviceId,platform:(/Android/i.test(navigator.userAgent)?'android-web-push':'web-push'),subscription:sub.toJSON()})});
+ const response=await fetch(worker,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'push-subscribe',userId:me,sessionToken:session,deviceId,platform:(/Android/i.test(navigator.userAgent)?'android-web-push':((/iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1))?'web-push':'desktop-web-push')),subscription:sub.toJSON()})});
  const result=await response.json().catch(()=>({}));
  if(!response.ok||!result.ok)throw Error(result.error||('Push subscribe HTTP '+response.status));
  }finally{messengerPushRegistering=false;}
+}
+const desktopPushButton=document.getElementById('desktopMessengerPush');
+if(desktopPushButton){
+ const isLaptop=!/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)&&!(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+ desktopPushButton.hidden=!isLaptop;
+ if(isLaptop){
+  desktopPushButton.onclick=async()=>{
+   try{
+    if(!('Notification'in window))throw Error('ამ ბრაუზერს Push შეტყობინებები არ აქვს');
+    let permission=Notification.permission;
+    if(permission==='default')permission=await Notification.requestPermission();
+    if(permission!=='granted')throw Error('ბრაუზერის პარამეტრებში ჩართე შეტყობინებების ნებართვა');
+    await ensureMessengerPush();
+    desktopPushButton.textContent='🔔✓';
+    showStatus('ლეპტოპის Push შეტყობინებები ჩართულია');
+   }catch(e){showStatus(e.message||'Push ვერ ჩაირთო')}
+  };
+  if('Notification'in window&&Notification.permission==='granted')desktopPushButton.textContent='🔔✓';
+ }
 }
 const call=async(op,data={})=>{const r=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'messenger',op,...data,sessionToken:getToken()})});const j=await r.json();if(!r.ok)throw new Error(j.error||'შეცდომა');return j};
 const VOICE_API='https://temo-messenger-test-voice.temo75elia.workers.dev';
