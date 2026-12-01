@@ -254,9 +254,9 @@ header{position:relative}
 }
 #messengerTopMenuPanel #adminTestSwitch[hidden]{display:none!important}
 </style><style>
-.personAvatar{width:20px;height:20px;min-width:20px;border-radius:50%;object-fit:cover;display:block;cursor:pointer;border:1px solid #2999df;box-sizing:border-box}
+.personAvatar{width:26px;height:26px;min-width:26px;border-radius:50%;object-fit:cover;display:block;cursor:pointer;border:1px solid #2999df;box-sizing:border-box}
 .personIcon[data-own-avatar]{cursor:pointer}
-@media(min-width:681px){.personAvatar{width:34px;height:34px;min-width:34px}}
+@media(min-width:681px){.personAvatar{width:38px;height:38px;min-width:38px}}
 #avatarCropOverlay{position:fixed;inset:0;z-index:100500;background:#000d;display:none;align-items:center;justify-content:center;padding:20px}
 #avatarCropOverlay.show{display:flex}
 #avatarCropBox{width:min(92vw,360px);padding:18px;border-radius:18px;background:#10232f;border:1px solid #31566a;color:#fff;display:flex;flex-direction:column;align-items:center;gap:14px}
@@ -655,7 +655,7 @@ let avatarSourceImage=null,avatarCropZoom=1;
 const avatarInput=document.createElement('input');avatarInput.type='file';avatarInput.accept='image/*';avatarInput.hidden=true;document.body.appendChild(avatarInput);
 const avatarOverlay=document.createElement('div');avatarOverlay.id='avatarCropOverlay';avatarOverlay.innerHTML='<div id="avatarCropBox"><b>პროფილის ფოტო</b><div id="avatarCropViewport"><img id="avatarCropPreview" alt="ფოტოს წინასწარი ნახვა" draggable="false"></div><label for="avatarCropZoom">გადიდება / შემცირება</label><input id="avatarCropZoom" type="range" min="1" max="3" step="0.05" value="1"><div id="avatarCropActions"><button type="button" id="avatarCropCancel">გაუქმება</button><button type="button" id="avatarCropSave" class="primary">შენახვა</button></div></div>';document.body.appendChild(avatarOverlay);
 const avatarPreview=avatarOverlay.querySelector('#avatarCropPreview'),avatarZoom=avatarOverlay.querySelector('#avatarCropZoom');
-const ownHeaderAvatar=document.createElement('img');ownHeaderAvatar.id='ownHeaderAvatar';ownHeaderAvatar.alt='';ownHeaderAvatar.hidden=true;ownHeaderAvatar.style.cssText='width:26px;height:26px;min-width:26px;border-radius:50%;object-fit:cover;border:1px solid #2999df;vertical-align:middle;margin-right:7px;display:inline-block';$('userName').parentNode.insertBefore(ownHeaderAvatar,$('userName'));
+const ownHeaderAvatar=document.createElement('img');ownHeaderAvatar.id='ownHeaderAvatar';ownHeaderAvatar.alt='';ownHeaderAvatar.hidden=true;ownHeaderAvatar.style.cssText='width:34px;height:34px;min-width:34px;border-radius:50%;object-fit:cover;border:1px solid #2999df;vertical-align:middle;margin-right:7px;display:inline-block';$('userName').parentNode.insertBefore(ownHeaderAvatar,$('userName'));
 function applyOwnHeaderAvatar(src){if(src){ownHeaderAvatar.src=src;ownHeaderAvatar.hidden=false}else{ownHeaderAvatar.removeAttribute('src');ownHeaderAvatar.hidden=true}}
 try{applyOwnHeaderAvatar(localStorage.getItem('temoMessengerAvatar_'+uid)||'')}catch(e){}
 
