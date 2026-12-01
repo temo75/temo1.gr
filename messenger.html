@@ -325,6 +325,11 @@ header{position:relative}
 }
 
 
+
+/* Messenger contact names: pin text immediately after the icon/photo */
+.personRow>.personName{display:flex!important;justify-content:flex-start!important;align-items:center!important;text-align:left!important;gap:9px!important;min-width:0!important;flex:1 1 0!important;}
+.personRow>.personName>span{display:block!important;flex:0 1 auto!important;min-width:0!important;margin:0!important;text-align:left!important;overflow:hidden!important;white-space:nowrap!important;text-overflow:clip!important;}
+.personRow>.personName:has(>img.personAvatar)>span{margin-left:39px!important;}
 </style>
 <div id="videoCall"><div class="videoBox"><h2 id="videoTitle">ვიდეოზარი</h2><div id="videoStage"><div id="callWaitingVisual" aria-hidden="true"><div class="goldOrbit orbitOne"></div><div class="goldOrbit orbitTwo"></div><div class="goldOrbit orbitThree"></div><div class="goldOrbitCore"></div></div><video id="remoteVideo" autoplay playsinline></video><video id="localVideo" autoplay muted playsinline></video></div><div class="videoControls"><button id="videoMute" aria-label="მიკროფონი"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3m-4 0h8"/></svg></button><button id="videoCamera" aria-label="კამერა"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3l2-2h6l2 2h3a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2Z"/><circle cx="12" cy="13" r="4"/></svg></button><button class="primary" id="videoAnswer" aria-label="პასუხი" title="პასუხი" hidden>📞</button><button class="danger" id="videoHangup" aria-label="გათიშვა" title="გათიშვა">☎</button></div></div></div>
 <script>
