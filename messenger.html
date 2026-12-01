@@ -403,7 +403,7 @@ if(desktopPushButton){
      localStorage.setItem('temoDesktopPushDisabled','yes');
      await current.unsubscribe();
      setDesktopPushState(false);
-     showStatus('ლეპტოპის Push შეტყობინებები გამორთულია');
+     showStatusTimed('ლეპტოპის Push შეტყობინებები გამორთულია');
     }else{
      localStorage.removeItem('temoDesktopPushDisabled');
      if(!('Notification'in window))throw Error('ამ ბრაუზერს Push შეტყობინებები არ აქვს');
@@ -414,7 +414,7 @@ if(desktopPushButton){
      const subscription=await getDesktopPushSubscription();
      if(!subscription)throw Error('Push გამოწერა ვერ გააქტიურდა');
      setDesktopPushState(true);
-     showStatus('ლეპტოპის Push შეტყობინებები ჩართულია');
+     showStatusTimed('ლეპტოპის Push შეტყობინებები ჩართულია');
     }
    }catch(e){showStatus(e.message||'Push პარამეტრის შეცვლა ვერ მოხერხდა')}
    finally{desktopPushButton.disabled=false}
@@ -629,6 +629,7 @@ const closeModal=()=>{$('modal').classList.remove('show');modalAction=null};
 $('modalCancel').onclick=closeModal;$('modalOk').onclick=async()=>{if(modalAction)await modalAction();closeModal()};
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function showStatus(t){$('status').textContent=t}
+let statusAutoHideTimer;function showStatusTimed(t){showStatus(t);clearTimeout(statusAutoHideTimer);statusAutoHideTimer=setTimeout(()=>{if($('status').textContent===t)$('status').textContent=''},3000)}
 let people=[],contacts=[],requests=[],directTarget=null,directPoll=null,selectedPerson=null;
 function personRow(u){const yes=contacts.some(c=>c.id===u.id);return '<div class="personRow"><button class="personName" data-profile="'+esc(u.id)+'"><svg class="personIcon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7.5" r="4.2"/><path d="M3.5 21c.5-4.5 3.8-7 8.5-7s8.5 2.5 8.5 7"/></svg><i class="presenceDot '+(u.online?'online':'')+'" aria-label="'+(u.online?'ონლაინ':'ოფლაინ')+'"></i><span>'+esc(u.name)+'</span></button><span class="personActions">'+(yes?'<button class="videoAction '+(u.online?'online':'')+'" data-video-call="'+esc(u.id)+'" title="ვიდეოზარი" aria-label="ვიდეოზარი"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="3"/><path d="m16 10 5-3v10l-5-3z"/></svg></button><button class="chatAction '+(u.online?'online':'')+'" data-chat="'+esc(u.id)+'" title="ჩატის გახსნა" aria-label="ჩატის გახსნა"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11.5a7.5 7.5 0 0 1-8 7.5 9 9 0 0 1-4-.9L3 20l1.7-4A7 7 0 0 1 4 11.5 7.5 7.5 0 0 1 12 4a7.5 7.5 0 0 1 8 7.5Z"/><path d="M8 12h.01M12 12h.01M16 12h.01"/></svg></button><button disabled>✓</button>':'<button data-add="'+esc(u.id)+'">＋ დამატება</button>')+ '</span></div>'}
 async function loadPeople(){
