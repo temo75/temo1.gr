@@ -6337,24 +6337,11 @@ html body.site-white-theme .small.edit { border-color:#2999df !important; }
 (function(){
   /* One internal order for both Swipe and the four visible buttons. */
   const NAV=['mainPage','settingsPage','userManagementPage','walletPage','notesPage'];
-  let sx=0,sy=0,dx=0,tracking=false,locked=false,refreshPull=false,refreshEligible=false;
-  let refreshHint=null;
-  let refreshBusy=false;
+  let sx=0,sy=0,dx=0,tracking=false,locked=false;
   let current=null,next=null,currentIndex=-1;
-
-  function refreshMainData(){
-    if(refreshBusy)return;
-    refreshBusy=true;
-    location.reload();
-  }
 
   const LOCK=8;
   const THRESHOLD=60;
-  const REFRESH_THRESHOLD=85;
-  function getRefreshHint(){
-    if(!refreshHint)refreshHint={style:{transform:''}};
-    return refreshHint;
-  }
 
   function pages(){
     return NAV.map(id=>document.getElementById(id)).filter(Boolean);
@@ -6439,19 +6426,6 @@ html body.site-white-theme .small.edit { border-color:#2999df !important; }
     sy=e.touches[0].clientY;
     dx=0;
 
-    /* Refresh is selected only after the gesture is clearly vertical.
-       This keeps horizontal page swipes working even when mainPage is at the top. */
-    refreshPull=false;
-    refreshEligible=false;
-    if(p[currentIndex].id==='mainPage'){
-      refreshEligible=true;
-      for(let el=e.target instanceof Element?e.target:null;el&&el!==p[currentIndex];el=el.parentElement){
-        const st=getComputedStyle(el);
-        if(/auto|scroll/.test(st.overflowY)&&el.scrollHeight>el.clientHeight+2&&el.scrollTop>0){refreshEligible=false;break;}
-      }
-      if((p[currentIndex].scrollTop||0)>0)refreshEligible=false;
-    }
-
     current=p[currentIndex];
     next=null;
     tracking=true;
@@ -6459,17 +6433,6 @@ html body.site-white-theme .small.edit { border-color:#2999df !important; }
   },{passive:true,capture:true});
 
   document.addEventListener('touchmove',e=>{
-    if(refreshPull&&e.touches.length===1){
-      const dy=e.touches[0].clientY-sy;
-      const hint=getRefreshHint();
-      if(dy>8){
-        e.preventDefault();
-        hint.style.transform='translate(-50%,'+Math.min(18,dy*.35-70)+'px)';
-      }else{
-        hint.style.transform='translate(-50%,-70px)';
-      }
-      return;
-    }
     if(!tracking||!current||e.touches.length!==1)return;
 
     const x=e.touches[0].clientX;
@@ -6479,15 +6442,6 @@ html body.site-white-theme .small.edit { border-color:#2999df !important; }
 
     if(!locked){
       if(Math.hypot(dx,dy)<LOCK)return;
-
-      if(refreshEligible&&dy>0&&Math.abs(dy)>Math.abs(dx)*1.15){
-        refreshPull=true;
-        tracking=false;
-        if(e.cancelable)e.preventDefault();
-        const hint=getRefreshHint();
-        hint.style.transform='translate(-50%,'+Math.min(18,dy*.35-70)+'px)';
-        return;
-      }
 
       /* Vertical movement in every other case remains normal scrolling. */
       if(Math.abs(dy)>=Math.abs(dx)){
@@ -6526,18 +6480,6 @@ html body.site-white-theme .small.edit { border-color:#2999df !important; }
   },{passive:false,capture:true});
 
   document.addEventListener('touchend',e=>{
-    if(refreshPull){
-      const dy=Math.max(0,(e.changedTouches[0]?.clientY||sy)-sy);
-      refreshPull=false;
-      refreshEligible=false;
-      const hint=getRefreshHint();
-      hint.style.transform='translate(-50%,-70px)';
-      if(dy>=REFRESH_THRESHOLD){
-        hint.style.transform='translate(-50%,18px)';
-        refreshMainData();
-      }
-      return;
-    }
     if(!tracking||!current)return;
 
     dx=e.changedTouches[0].clientX-sx;
@@ -6609,13 +6551,6 @@ html body.site-white-theme .small.edit { border-color:#2999df !important; }
   },{passive:true,capture:true});
 
   document.addEventListener('touchcancel',e=>{
-    if(refreshPull){
-      refreshPull=false;
-      refreshEligible=false;
-      if(refreshHint)refreshHint.style.transform='translate(-50%,-70px)';
-      return;
-    }
-    refreshEligible=false;
     cancel();
   },{passive:true,capture:true});
 })();
@@ -9521,4 +9456,9 @@ body>#dailyBottomControls .dailyArchiveToggle[aria-pressed="true"]{
     width:34px!important;height:34px!important;min-height:34px!important;
   }
 }
+</style>
+
+<style id="temo-disable-pull-to-refresh">
+html,body{overscroll-behavior-y:none!important;}
+#mainPage,#settingsPage,#userManagementPage,#walletPage,#notesPage{overscroll-behavior-y:none!important;}
 </style>
