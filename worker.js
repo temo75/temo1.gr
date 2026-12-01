@@ -1,3 +1,4 @@
+// Desktop Messenger Push delivery support.
 async function getWeatherForecast(location, language) {
   const cleanLocation = String(location || "").trim();
   if (!cleanLocation) return { ok: false, reason: "missing_location" };
