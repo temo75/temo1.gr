@@ -239,7 +239,7 @@ h2{font-size:16px;margin:0 0 12px}.createRow{display:flex;gap:7px;margin-bottom:
 <style>
 header{position:relative}
 .messengerTopMenu{position:relative;flex:0 0 auto}
-#messengerTopMore{width:42px;height:42px;min-width:42px;padding:0;border-radius:12px;background:#183445;border:1px solid #285269;color:#fff;font-size:30px;line-height:1;display:grid;place-items:center}
+#messengerTopMore{width:30px;height:42px;min-width:30px;padding:0;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;color:#fff;font-size:30px;line-height:1;display:grid;place-items:center}
 #messengerTopMenuPanel{position:absolute;right:0;top:calc(100% + 8px);z-index:1000;min-width:142px;padding:7px;background:#10232f;border:1px solid #285269;border-radius:12px;box-shadow:0 8px 24px #0009}
 #messengerTopMenuPanel[hidden]{display:none}
 #messengerTopMenuPanel button{width:100%;text-align:left;padding:10px 12px;border-radius:8px;background:#4a2228;border-color:#74333d;font-size:14px}
@@ -247,7 +247,7 @@ header{position:relative}
 </head>
 <body>
 <div class="app" id="app" hidden>
-<header><div class="brandBlock"><div class="brand"><span>MESSENGER</span><button type="button" id="desktopMessengerPush" class="desktopMessengerPush" aria-label="Push შეტყობინებების ჩართვა" title="Push შეტყობინებების ჩართვა">🔔</button><button type="button" class="desktopMessengerRefresh" aria-label="განახლება" title="განახლება" onclick="location.reload()">⟳</button></div><div class="user" id="userName"></div></div><button type="button" id="adminTestSwitch" class="adminTestSwitch" aria-label="ტესტის ჩატზე გადასვლა" title="ტესტის ჩატზე გადასვლა" hidden>⇄</button><button type="button" id="openMessengerThemes" class="messengerThemeButton" aria-label="თემები" title="თემები">🎨</button><div class="messengerTopMenu"><button type="button" id="messengerTopMore" aria-label="მეტი" title="მეტი">⋮</button><div id="messengerTopMenuPanel" hidden><button type="button" id="messengerLogout">გამოსვლა</button></div></div></header>
+<header><div class="brandBlock"><div class="brand"><span>MESSENGER</span><button type="button" id="desktopMessengerPush" class="desktopMessengerPush" aria-label="Push შეტყობინებების ჩართვა" title="Push შეტყობინებების ჩართვა">🔔</button><button type="button" class="desktopMessengerRefresh" aria-label="განახლება" title="განახლება" onclick="location.reload()">⟳</button></div><div class="user" id="userName"></div><div class="messengerTopMenu"><button type="button" id="messengerTopMore" aria-label="მეტი" title="მეტი">⋮</button><div id="messengerTopMenuPanel" hidden><button type="button" id="messengerLogout">გამოსვლა</button></div></div></div><button type="button" id="adminTestSwitch" class="adminTestSwitch" aria-label="ტესტის ჩატზე გადასვლა" title="ტესტის ჩატზე გადასვლა" hidden>⇄</button><button type="button" id="openMessengerThemes" class="messengerThemeButton" aria-label="თემები" title="თემები">🎨</button></header>
 <div class="usersBack"><button type="button" onclick="location.href='/'" aria-label="უკან დაბრუნება" title="უკან დაბრუნება"><svg viewBox="0 0 24 24" aria-hidden="true" width="25" height="25" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5m0 0 7-7m-7 7 7 7"/></svg></button></div>
 <div class="layout">
 <section class="panel" style="margin-top:14px"><h2>მეგობრები</h2><div id="incomingRequests" class="muted"></div><div id="contacts" class="groupList" style="margin-bottom:12px"></div><div id="allUsers" class="groupList"></div></section>
