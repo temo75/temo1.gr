@@ -601,22 +601,23 @@ async function openProfile(id){
  $('profilePanel').hidden=false;$('profilePanel').classList.remove('profileSlideOut','profileSlideIn');void $('profilePanel').offsetWidth;$('profilePanel').classList.add('profileSlideIn');$('profilePanel').scrollTop=0;
 }
 
-/* iPhone-style back swipe: right edge toward left, only on Messenger profile/chat panel */
+/* Full-screen right-to-left back swipe, only while Messenger profile/chat is open */
 (()=>{
  const panel=$('profilePanel');
  if(!panel)return;
  let start=null;
  panel.addEventListener('touchstart',e=>{
-  if(panel.hidden||e.touches.length!==1)return;
+  if(panel.hidden||e.touches.length!==1){start=null;return}
   const t=e.touches[0];
-  if(t.clientX>=window.innerWidth-44)start={x:t.clientX,y:t.clientY};
-  else start=null;
+  start={x:t.clientX,y:t.clientY,id:t.identifier};
  },{passive:true});
  panel.addEventListener('touchend',e=>{
-  if(!start||e.changedTouches.length!==1){start=null;return}
-  const t=e.changedTouches[0],dx=t.clientX-start.x,dy=t.clientY-start.y;
+  if(!start){return}
+  const t=Array.from(e.changedTouches).find(x=>x.identifier===start.id);
+  if(!t){start=null;return}
+  const dx=t.clientX-start.x,dy=t.clientY-start.y;
   start=null;
-  if(dx<=-85&&Math.abs(dy)<65&&profileHistoryOpen)history.back();
+  if(dx<=-75&&Math.abs(dx)>Math.abs(dy)*1.25&&profileHistoryOpen)history.back();
  },{passive:true});
  panel.addEventListener('touchcancel',()=>{start=null},{passive:true});
 })();
