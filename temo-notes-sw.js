@@ -95,7 +95,8 @@ self.addEventListener('push', event => {
 
     // Always show video-call pushes, even if Android reports a stale visible tab.
     // Suppress only ordinary reminders while TEMO is already visible.
-    if (!isVideoCall && visibleWindows.length) return;
+    const isDesktopChat = data.desktopOnly === true;
+    if (!isVideoCall && !isDesktopChat && visibleWindows.length) return;
 
     await self.registration.showNotification(title, options);
   })());
