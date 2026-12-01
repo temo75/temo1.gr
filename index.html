@@ -3574,7 +3574,41 @@ function exportMyDataPdf(){
   <tbody>${rowsExp||`<tr><td colspan="4">${esc(t.noData)}</td></tr>`}</tbody></table>
   <button type="button" class="noPrint" id="temoPdfPrintBtn" style="margin-top:20px;padding:10px 16px">${esc(t.print)}</button>
   <script>document.getElementById("temoPdfPrintBtn").addEventListener("click",function(){setTimeout(function(){window.focus();window.print();},50);});<\/script>
-  </body>
+  
+<script id="temo-left-swipe-page-navigation">
+(function(){
+  if(!('ontouchstart' in window) || !window.matchMedia('(max-width: 700px)').matches) return;
+  const nav=document.getElementById('bottomNav');
+  if(!nav) return;
+  let startX=0,startY=0,startAt=0,tracking=false;
+  const blocked=target=>!!(target&&target.closest&&target.closest('input,textarea,select,button,a,[contenteditable="true"],.modal,.credentialsModal,.deleteAuthModal,.yearPickerModal,#aiChatModal,#loginScreen'));
+  document.addEventListener('touchstart',function(e){
+    if(e.touches.length!==1||blocked(e.target)) {tracking=false;return;}
+    startX=e.touches[0].clientX;startY=e.touches[0].clientY;startAt=Date.now();tracking=true;
+  },{passive:true});
+  document.addEventListener('touchend',function(e){
+    if(!tracking||!e.changedTouches.length)return;
+    tracking=false;
+    const dx=e.changedTouches[0].clientX-startX;
+    const dy=e.changedTouches[0].clientY-startY;
+    if(Date.now()-startAt>800||dx>-70||Math.abs(dx)<Math.abs(dy)*1.25)return;
+    const buttons=Array.from(nav.querySelectorAll('button')).filter(b=>!b.classList.contains('logoutNav')&&getComputedStyle(b).display!=='none'&&b.getAttribute('aria-label')!=='');
+    if(!buttons.length)return;
+    let active=buttons.findIndex(b=>b.getAttribute('aria-current')==='page'||b.classList.contains('active')||b.classList.contains('selected'));
+    if(active<0){
+      const pageIds=['mainPage','settingsPage','usersPage','walletPage','notesPage'];
+      const visible=pageIds.find(id=>{const el=document.getElementById(id);return el&&getComputedStyle(el).display!=='none'&&!el.classList.contains('pageHidden');});
+      const map={mainPage:0,settingsPage:1,usersPage:2,walletPage:3,notesPage:4};
+      if(visible)active=map[visible];
+    }
+    if(active<0)active=0;
+    if(active<buttons.length-1)buttons[active+1].click();
+  },{passive:true});
+  document.addEventListener('touchcancel',()=>{tracking=false;},{passive:true});
+})();
+</script>
+
+</body>
 
 
 </html>`);
