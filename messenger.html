@@ -334,10 +334,10 @@ if ('serviceWorker' in navigator) {
  });
 }
 
-let messengerPushRegistering=false;
-async function ensureMessengerPush(){
- if(messengerPushRegistering)return;
- messengerPushRegistering=true;
+let messengerPushRegisterPromise=null;
+function ensureMessengerPush(){
+ if(messengerPushRegisterPromise)return messengerPushRegisterPromise;
+ messengerPushRegisterPromise=(async()=>{
  try{
  if(location.origin!=='https://temo1.gr'||Notification.permission!=='granted'||!('serviceWorker'in navigator)||!('PushManager'in window))return;
  const session=getToken();
@@ -363,7 +363,9 @@ async function ensureMessengerPush(){
  const response=await fetch(worker,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'push-subscribe',userId:me,sessionToken:session,deviceId,platform:(/Android/i.test(navigator.userAgent)?'android-web-push':((/iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1))?'web-push':'desktop-web-push')),subscription:sub.toJSON()})});
  const result=await response.json().catch(()=>({}));
  if(!response.ok||!result.ok)throw Error(result.error||('Push subscribe HTTP '+response.status));
- }finally{messengerPushRegistering=false;}
+ }finally{}
+ })().finally(()=>{messengerPushRegisterPromise=null;});
+ return messengerPushRegisterPromise;
 }
 const desktopPushButton=document.getElementById('desktopMessengerPush');
 if(desktopPushButton){
