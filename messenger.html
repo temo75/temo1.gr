@@ -330,6 +330,10 @@ header{position:relative}
 .personRow>.personName{display:flex!important;justify-content:flex-start!important;align-items:center!important;text-align:left!important;gap:9px!important;min-width:0!important;flex:1 1 0!important;}
 .personRow>.personName>span{display:block!important;flex:0 1 auto!important;min-width:0!important;margin:0!important;text-align:left!important;overflow:hidden!important;white-space:nowrap!important;text-overflow:clip!important;}
 .personRow>.personName:has(>img.personAvatar)>span{margin-left:39px!important;}
+
+.profileHead .bubble{width:50px!important;height:50px!important;min-width:50px!important;border-radius:50%!important;overflow:hidden!important;display:grid;place-items:center;box-sizing:border-box}
+.profileHead .bubble.has-photo{background:transparent!important;padding:0!important}
+.profileHead .bubble img{width:50px;height:50px;min-width:50px;min-height:50px;display:block;object-fit:cover;border-radius:50%}
 </style>
 <div id="videoCall"><div class="videoBox"><h2 id="videoTitle">ვიდეოზარი</h2><div id="videoStage"><div id="callWaitingVisual" aria-hidden="true"><div class="goldOrbit orbitOne"></div><div class="goldOrbit orbitTwo"></div><div class="goldOrbit orbitThree"></div><div class="goldOrbitCore"></div></div><video id="remoteVideo" autoplay playsinline></video><video id="localVideo" autoplay muted playsinline></video></div><div class="videoControls"><button id="videoMute" aria-label="მიკროფონი"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3m-4 0h8"/></svg></button><button id="videoCamera" aria-label="კამერა"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3l2-2h6l2 2h3a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2Z"/><circle cx="12" cy="13" r="4"/></svg></button><button class="primary" id="videoAnswer" aria-label="პასუხი" title="პასუხი" hidden>📞</button><button class="danger" id="videoHangup" aria-label="გათიშვა" title="გათიშვა">☎</button></div></div></div>
 <script>
@@ -703,6 +707,7 @@ async function openProfile(id){
  selectedPerson=people.find(x=>x.id===id)||contacts.find(x=>x.id===id);if(!selectedPerson)return;
  const yes=contacts.some(x=>x.id===id);
  $('profileName').textContent=selectedPerson.name;
+ const profileBubble=$('profilePanel').querySelector('.profileHead .bubble');if(profileBubble){const photo=String(selectedPerson.avatarUrl||'');profileBubble.innerHTML=photo?'<img src="'+esc(photo)+'" alt="">':'👤';profileBubble.classList.toggle('has-photo',!!photo)}
  $('profileMore').hidden=!yes;$('profileMoreMenu').hidden=true;$('profileChatBox').hidden=true;$('profilePanel').classList.remove('chat-open');
  if(!profileHistoryOpen){history.pushState({...history.state,__temoMessengerProfile:true},'',location.href);profileHistoryOpen=true}
  $('profilePanel').hidden=false;$('profilePanel').classList.remove('profileSlideOut','profileSlideIn');void $('profilePanel').offsetWidth;$('profilePanel').classList.add('profileSlideIn');$('profilePanel').scrollTop=0;
