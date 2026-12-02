@@ -76,9 +76,12 @@ self.addEventListener('push', event => {
         silent: false,
         data: data.url || './'
       });
-      await new Promise(resolve => setTimeout(resolve, 3000));
-      const notifications = await self.registration.getNotifications({ tag });
-      notifications.forEach(notification => notification.close());
+      const isIOS = /iPhone|iPad|iPod/i.test(self.navigator.userAgent || '');
+      if (!isIOS) {
+        await new Promise(resolve => setTimeout(resolve, 3000));
+        const notifications = await self.registration.getNotifications({ tag });
+        notifications.forEach(notification => notification.close());
+      }
     })());
     return;
   }
