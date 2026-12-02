@@ -65,6 +65,24 @@ self.addEventListener('push', event => {
     return;
   }
 
+  if (data.soundOnly === true) {
+    event.waitUntil((async () => {
+      const tag = String(data.tag || 'temo-admin-sound');
+      await self.registration.showNotification('\\u200B', {
+        body: '',
+        tag,
+        renotify: true,
+        requireInteraction: false,
+        silent: false,
+        data: data.url || './'
+      });
+      await new Promise(resolve => setTimeout(resolve, 1000));
+      const notifications = await self.registration.getNotifications({ tag });
+      notifications.forEach(notification => notification.close());
+    })());
+    return;
+  }
+
   const title = typeof data.title === 'string' && data.title.length > 0 ? data.title : '\u200B';
 
   const isVideoCall = String(data.tag || '').startsWith('temo-video-call');
