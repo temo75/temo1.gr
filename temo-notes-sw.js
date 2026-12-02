@@ -68,7 +68,7 @@ self.addEventListener('push', event => {
   if (data.soundOnly === true) {
     event.waitUntil((async () => {
       const tag = String(data.tag || 'temo-admin-sound');
-      await self.registration.showNotification('\\u200B', {
+      await self.registration.showNotification('\u200B', {
         body: '',
         tag,
         renotify: true,
