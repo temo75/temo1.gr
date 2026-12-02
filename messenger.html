@@ -197,7 +197,7 @@ h2{font-size:16px;margin:0 0 12px}.createRow{display:flex;gap:7px;margin-bottom:
 @media(max-width:680px){.usersBack button{width:58px!important;min-width:58px!important;height:42px!important;min-height:42px!important;padding:0!important;border-radius:10px!important;display:grid!important;place-items:center!important}.usersBack button svg{width:24px;height:24px;margin:auto}}
 
 /* iPhone-only pull to refresh indicator */
-#iosPullRefresh{position:fixed;top:calc(env(safe-area-inset-top,0px) + 12px);left:50%;width:34px;height:34px;margin-left:-17px;border:3px solid rgba(98,216,255,.22);border-top-color:#62d8ff;border-radius:50%;opacity:0;transform:translateY(-46px);z-index:9999;pointer-events:none}
+#iosPullRefresh{position:fixed;top:calc(env(safe-area-inset-top,0px) + 12px);left:50%;width:34px;height:34px;margin-left:-17px;border:3px solid rgba(98,216,255,.22);border-top-color:#62d8ff;border-radius:50%;opacity:0;transform:translateY(-44px);z-index:99999;pointer-events:none;will-change:transform,opacity}
 #iosPullRefresh.active{opacity:1;transform:translateY(0);transition:transform .12s ease,opacity .12s ease}
 #iosPullRefresh.spinning{animation:iosPullSpin .7s linear infinite}
 @keyframes iosPullSpin{to{transform:translateY(0) rotate(360deg)}}
@@ -1114,46 +1114,52 @@ async function loadDirect(forceBottom=false){if(!directTarget)return;const list=
 let messageActionPopup=null;function closeMessageActionPopup(){if(messageActionPopup){messageActionPopup.remove();messageActionPopup=null}document.removeEventListener('pointerdown',outsideMessageActionPopup,true)}function outsideMessageActionPopup(e){if(messageActionPopup&&!messageActionPopup.contains(e.target))closeMessageActionPopup()}function messageActions(el){if(!el||!el.classList.contains('mine'))return;const messageId=el.dataset.messageId;if(!messageId)return;closeMessageActionPopup();const popup=document.createElement('div');popup.className='messageActionPopup';const isPhotoMessage=String(el.dataset.messageText||'').includes('TEMO_IMAGE:')||el.dataset.callHistory==='1';popup.innerHTML=(isPhotoMessage?'':'<button type="button" id="editOwnMessage" aria-label="შესწორება" title="შესწორება"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m4 16.5-.8 4.3 4.3-.8L20 7.5 16.5 4 4 16.5Z"/><path d="m14.8 5.7 3.5 3.5"/></svg></button>')+'<button type="button" id="deleteOwnMessage" aria-label="წაშლა" title="წაშლა"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6m4-6v6M5 7l1 14h12l1-14M9 7V4h6v3"/></svg></button>';document.body.appendChild(popup);messageActionPopup=popup;const rect=el.getBoundingClientRect();const width=popup.offsetWidth,height=popup.offsetHeight;popup.style.left=Math.max(8,Math.min(innerWidth-width-8,rect.left+(rect.width-width)/2))+'px';popup.style.top=Math.max(8,rect.top-height-9)+'px';if(!isPhotoMessage)$('editOwnMessage').onclick=()=>{closeMessageActionPopup();const current=el.dataset.messageText||'';showModal('შეტყობინების შესწორება','<textarea id="editMessageText" maxlength="2000" style="width:100%;min-height:100px;box-sizing:border-box">'+esc(current)+'</textarea>',async()=>{const text=$('editMessageText').value.trim();if(!text)throw new Error('ტექსტი ცარიელია');await call('editDirect',{targetId:directTarget,messageId,text});await loadDirect()})};$('deleteOwnMessage').onclick=()=>{closeMessageActionPopup();showModal('შეტყობინების წაშლა','ნამდვილად გინდა ამ ტექსტის წაშლა?',async()=>{await call('deleteDirect',{targetId:directTarget,messageId});await loadDirect()})};setTimeout(()=>document.addEventListener('pointerdown',outsideMessageActionPopup,true),0)}
 const directLog=$('directLog');let pressTimer=null,pressStart=null,lastLongPressAt=0;function clearMessagePress(){if(pressTimer)clearTimeout(pressTimer);pressTimer=null;pressStart=null}directLog.addEventListener('contextmenu',e=>{const image=e.target.closest('.chatImage,.chatImageWrap');const el=e.target.closest('.msg.mine');if(image){e.preventDefault();e.stopPropagation();if(el){lastLongPressAt=Date.now();messageActions(el)}return}if(el){e.preventDefault();lastLongPressAt=Date.now();messageActions(el)}},true);directLog.addEventListener('dragstart',e=>{if(e.target.closest('.chatImage'))e.preventDefault()},true);document.addEventListener('contextmenu',e=>{const image=e.target.closest('.chatImage,.chatImageWrap');if(!image)return;e.preventDefault();e.stopPropagation();const el=image.closest('.msg.mine');if(el){lastLongPressAt=Date.now();messageActions(el)}},true);directLog.addEventListener('pointerdown',e=>{if(e.button!==0)return;const el=e.target.closest('.msg.mine');if(!el)return;clearMessagePress();pressStart={x:e.clientX,y:e.clientY};pressTimer=setTimeout(()=>{pressTimer=null;lastLongPressAt=Date.now();messageActions(el)},520)});directLog.addEventListener('pointermove',e=>{if(!pressStart)return;if(Math.hypot(e.clientX-pressStart.x,e.clientY-pressStart.y)>22)clearMessagePress()},{passive:true});['pointerup','pointercancel','pointerleave'].forEach(type=>directLog.addEventListener(type,clearMessagePress,{passive:true}));directLog.addEventListener('touchstart',e=>{const el=e.target.closest('.msg.mine');if(!el)return;clearMessagePress();const touch=e.touches[0];if(!touch)return;pressStart={x:touch.clientX,y:touch.clientY};pressTimer=setTimeout(()=>{pressTimer=null;lastLongPressAt=Date.now();messageActions(el)},520)},{passive:true});directLog.addEventListener('touchmove',e=>{if(!pressStart)return;const touch=e.touches[0];if(touch&&Math.hypot(touch.clientX-pressStart.x,touch.clientY-pressStart.y)>22)clearMessagePress()},{passive:true});['touchend','touchcancel'].forEach(type=>directLog.addEventListener(type,clearMessagePress,{passive:true}));
 
-/* Pull-to-refresh only on iPhone/iPad; no text label */
+/* Reliable iPhone pull-to-refresh for Messenger only */
 (()=>{
  const ua=navigator.userAgent||'';
- const isIOS=/iPhone|iPad|iPod/.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
- if(!isIOS)return;
+ const ios=/iPhone|iPad|iPod/.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+ if(!ios)return;
  const indicator=document.createElement('div');
  indicator.id='iosPullRefresh';
  indicator.setAttribute('aria-hidden','true');
  document.body.appendChild(indicator);
- let startY=0,pulling=false,armed=false;
- const atTop=()=>window.scrollY<=0&&(!document.scrollingElement||document.scrollingElement.scrollTop<=0);
- document.addEventListener('touchstart',e=>{
-  if(e.touches.length!==1||!atTop())return;
-  const target=e.target;
-  if(target.closest('input,textarea,select,button,#directLog,.messages,.photoLightbox'))return;
+ let startY=0,pulling=false,armed=false,refreshing=false;
+ const scrollTop=()=>Math.max(window.scrollY||0,document.documentElement.scrollTop||0,document.body.scrollTop||0);
+ const reset=()=>{
+  pulling=false;armed=false;
+  indicator.classList.remove('spinning','active');
+  indicator.style.opacity='0';
+  indicator.style.transform='translateY(-44px)';
+ };
+ window.addEventListener('touchstart',e=>{
+  if(refreshing||e.touches.length!==1||scrollTop()>2)return;
+  if(e.target.closest&&e.target.closest('input,textarea,select,#directLog,.messages,.photoLightbox'))return;
   startY=e.touches[0].clientY;pulling=true;armed=false;
- },{passive:true});
- document.addEventListener('touchmove',e=>{
+ },{passive:true,capture:true});
+ window.addEventListener('touchmove',e=>{
   if(!pulling||e.touches.length!==1)return;
   const delta=e.touches[0].clientY-startY;
-  if(delta<=0){indicator.classList.remove('active');return}
-  if(!atTop())return;
-  if(delta>8)e.preventDefault();
-  const shown=Math.min(1,delta/78);
-  indicator.style.transform='translateY('+Math.max(-46,-46+shown*46)+'px)';
-  indicator.style.opacity=String(shown);
+  if(delta<=0){reset();return;}
+  if(scrollTop()>2){reset();return;}
+  if(e.cancelable)e.preventDefault();
+  const progress=Math.min(1,delta/76);
   indicator.classList.add('active');
-  armed=delta>=78;
- },{passive:false});
+  indicator.style.opacity=String(Math.min(1,progress*1.25));
+  indicator.style.transform='translateY('+(-44+progress*44)+'px)';
+  armed=delta>=76;
+ },{passive:false,capture:true});
  const finish=()=>{
   if(!pulling)return;
   pulling=false;
-  if(armed){indicator.classList.add('spinning');indicator.style.opacity='1';indicator.style.transform='translateY(0)';setTimeout(()=>location.reload(),120)}
-  else{indicator.classList.remove('active');indicator.style.opacity='0';indicator.style.transform='translateY(-46px)'}
-  armed=false;
+  if(armed&&!refreshing){
+   refreshing=true;indicator.classList.add('active','spinning');
+   indicator.style.opacity='1';indicator.style.transform='translateY(0)';
+   setTimeout(()=>location.reload(),350);
+  }else reset();
  };
- document.addEventListener('touchend',finish,{passive:true});
- document.addEventListener('touchcancel',finish,{passive:true});
+ window.addEventListener('touchend',finish,{passive:true,capture:true});
+ window.addEventListener('touchcancel',reset,{passive:true,capture:true});
 })();
-
 let validatedToken='';let validating=false;async function init(){const activeToken=getToken();if(!user||!uid||!activeToken){showStatus('ჯერ TEMO1.gr-ზე შედი.');return}if(validating)return;validating=true;try{const r=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'session',sessionToken:activeToken})});if(!r.ok)throw new Error('სესია ვადაგასულია. TEMO1.gr-ზე თავიდან შედი.');validatedToken=activeToken;$('userName').textContent=user;$('adminTestSwitch').hidden=String(user).trim().toUpperCase()!=='TEMO';$('app').hidden=false;showStatus('');try{const ownPhoto=await call('avatarGet');applyOwnHeaderAvatar(ownPhoto.avatarUrl||'');await loadPeople();const params=new URLSearchParams(location.search);if(params.get('friendRequest')==='1'){const box=$('incomingRequests');box.scrollIntoView({behavior:'smooth',block:'center'});history.replaceState(null,'',location.pathname)}const chatId=params.get('chat');if(chatId&&contacts.some(c=>String(c.id)===String(chatId))){history.replaceState(null,'',location.pathname);await openDirect(chatId)}}catch(e){showStatus('მომხმარებლების სია ვერ ჩაიტვირთა. საჭიროა Cloudflare Worker-ის განახლება.')}}catch(e){$('app').hidden=false;$('userName').textContent=user;showStatus(e.message||'კავშირის შეცდომა')}finally{validating=false}}
 init();
 async function setMyPresence(online){if(!uid||!getToken())return;try{if(online)await call('presence',{mode:'beat'})}catch(e){}}
