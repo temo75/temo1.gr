@@ -291,6 +291,19 @@ header{position:relative}
 }
 @keyframes temoUploadSpin{to{transform:rotate(360deg)}}
 </style>
+<style id="messenger-user-name-under-logo">
+@media(max-width:680px){
+ header{position:relative!important}
+ header .user{
+  position:absolute!important;left:8px!important;top:110px!important;
+  order:initial!important;margin:0!important;width:76px!important;
+  display:block!important;text-align:center!important;
+  font-size:15px!important;line-height:20px!important;
+  white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;
+ }
+ header .user:before{display:none!important;content:none!important}
+}
+</style>
 </head>
 <body>
 <div class="app" id="app" hidden>
