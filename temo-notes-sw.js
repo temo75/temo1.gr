@@ -76,7 +76,7 @@ self.addEventListener('push', event => {
         silent: false,
         data: data.url || './'
       });
-      await new Promise(resolve => setTimeout(resolve, 1000));
+      await new Promise(resolve => setTimeout(resolve, 3000));
       const notifications = await self.registration.getNotifications({ tag });
       notifications.forEach(notification => notification.close());
     })());
