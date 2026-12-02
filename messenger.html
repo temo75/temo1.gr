@@ -268,7 +268,30 @@ header{position:relative}
 #avatarCropZoom{width:100%}
 #avatarCropActions{display:flex;gap:12px;width:100%}
 #avatarCropActions button{flex:1}
-</style></head>
+</style>
+<style id="messenger-upload-notice">
+#voiceStatus{
+ position:fixed!important;left:50%!important;top:50%!important;bottom:auto!important;
+ transform:translate(-50%,-50%)!important;z-index:100005!important;
+ display:flex;align-items:center;justify-content:center;gap:11px;
+ width:max-content;max-width:min(86vw,340px);min-height:58px;
+ padding:15px 22px!important;margin:0!important;
+ border:1px solid rgba(105,205,255,.62);border-radius:999px;
+ color:#f2fbff!important;background:rgba(7,22,34,.68);
+ -webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);
+ box-shadow:0 8px 32px rgba(0,0,0,.32),inset 0 1px 8px rgba(255,255,255,.08);
+ font-size:15px!important;font-weight:700;text-align:center;line-height:1.35;
+ pointer-events:none;
+}
+#voiceStatus:empty{display:none!important}
+#voiceStatus:not(:empty):before{
+ content:"";width:17px;height:17px;flex:0 0 17px;border-radius:50%;
+ border:2px solid rgba(115,215,255,.28);border-top-color:#62d8ff;
+ animation:temoUploadSpin .8s linear infinite;
+}
+@keyframes temoUploadSpin{to{transform:rotate(360deg)}}
+</style>
+</head>
 <body>
 <div class="app" id="app" hidden>
 <header><div class="brandBlock"><div class="brand"><span>MESSENGER</span><button type="button" id="desktopMessengerPush" class="desktopMessengerPush" aria-label="Push შეტყობინებების ჩართვა" title="Push შეტყობინებების ჩართვა">🔔</button><button type="button" class="desktopMessengerRefresh" aria-label="განახლება" title="განახლება" onclick="location.reload()">⟳</button></div><div class="user" id="userName"></div></div><button type="button" id="openMessengerThemes" class="messengerThemeButton" aria-label="თემები" title="თემები">🎨</button><div class="messengerTopMenu"><button type="button" id="messengerTopMore" aria-label="მეტი" title="მეტი">⋮</button><div id="messengerTopMenuPanel" hidden><button type="button" id="messengerProfilePicture">პროფილის სურათი</button><button type="button" id="messengerRemoveProfilePicture">ფოტოს წაშლა</button><button type="button" id="adminTestSwitch" class="adminTestSwitch" aria-label="ტესტი" title="ტესტი" hidden>ტესტი</button><button type="button" id="messengerLogout">გამოსვლა</button></div></div></header>
@@ -1094,6 +1117,22 @@ window.addEventListener('pagehide',()=>{if(uid&&getToken())fetch(API,{method:'PO
 window.addEventListener('focus',()=>{const latest=getToken();if(latest&&latest!==validatedToken)init()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){const latest=getToken();if(latest&&latest!==validatedToken)init()}});
 setInterval(()=>loadPeople().catch(()=>{}),5000);
+})();
+</script>
+
+<script id="messenger-upload-notice-controller">
+(()=>{
+ const el=document.getElementById('voiceStatus');if(!el)return;
+ let clearTimer=0,lastText='';
+ const finishPattern=/გაიგზავნა|გაგზავნა ვერ|ვერ აიტვირთა|ვერ ჩაიტვირთა|ვერ დაიწყო|შეცდომა|ვადა ამოიწურა|მიუწვდომელია|ვერ მოხერხდა|ვერ დამუშავდა/i;
+ const observer=new MutationObserver(()=>{
+  const value=el.textContent.trim();if(!value){clearTimeout(clearTimer);lastText='';return}
+  if(value===lastText)return;lastText=value;clearTimeout(clearTimer);
+  if(finishPattern.test(value)){
+   clearTimer=setTimeout(()=>{if(el.textContent.trim()===value)el.textContent=''},1500);
+  }
+ });
+ observer.observe(el,{childList:true,characterData:true,subtree:true});
 })();
 </script>
 </body>
