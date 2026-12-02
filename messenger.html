@@ -1072,14 +1072,18 @@ if(location.origin==='https://temo1.gr'){
 $('profileRemove').onclick=()=>{if(!selectedPerson)return;showModal('კონტაქტის წაშლა','ნამდვილად გინდა კონტაქტიდან წაშლა?',async()=>{await call('removeFriend',{targetId:selectedPerson.id});await loadPeople();if(profileHistoryOpen)history.back();else closeProfilePanel()})};
 $('profileBlock').onclick=async()=>{if(!selectedPerson)return;try{await call('block',{targetId:selectedPerson.id});showStatus('მომხმარებელი დაიბლოკა');if(profileHistoryOpen)history.back();else closeProfilePanel()}catch(e){showStatus(e.message)}};
 async function openDirect(id){await openProfile(id);if(contacts.some(x=>x.id===id)){directTarget=id;$('profilePanel').classList.add('chat-open');$('profileChatBox').hidden=false;await loadDirect(true);const log=$('directLog');if(log)log.scrollTop=log.scrollHeight;if(directPoll)clearInterval(directPoll);directPoll=setInterval(()=>loadDirect().catch(()=>{}),3000)}}
+const isAndroidWebView=/Android/i.test(navigator.userAgent)&&(/;\s*wv\)/i.test(navigator.userAgent)||/Version\/\d+\.\d+.*Chrome\//i.test(navigator.userAgent));
 function syncKeyboardViewport(){
  const panel=$('profilePanel'),vv=window.visualViewport;
  if(!panel||panel.hidden)return;
  const focused=document.activeElement===$('directText');
- if(focused&&vv){
-  panel.style.top=vv.offsetTop+'px';
-  panel.style.height=vv.height+'px';
-  panel.style.bottom='auto';
+ if(isAndroidWebView&&focused){
+  const top=vv?Math.max(0,vv.offsetTop):0;
+  const height=vv?vv.height:window.innerHeight;
+  panel.style.top=top+'px';panel.style.height=height+'px';panel.style.bottom='auto';
+  const log=$('directLog');if(log)requestAnimationFrame(()=>{log.scrollTop=log.scrollHeight});
+ }else if(focused&&vv){
+  panel.style.top=vv.offsetTop+'px';panel.style.height=vv.height+'px';panel.style.bottom='auto';
  }else{
   panel.style.top='0px';panel.style.height='100dvh';panel.style.bottom='auto';
  }
@@ -1088,6 +1092,7 @@ if(window.visualViewport){
  window.visualViewport.addEventListener('resize',syncKeyboardViewport);
  window.visualViewport.addEventListener('scroll',syncKeyboardViewport);
 }
+if(isAndroidWebView)window.addEventListener('resize',()=>setTimeout(syncKeyboardViewport,60));
 $('directText').addEventListener('focus',()=>setTimeout(syncKeyboardViewport,80));
 $('directText').addEventListener('blur',()=>setTimeout(syncKeyboardViewport,100));
 
