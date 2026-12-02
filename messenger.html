@@ -292,16 +292,13 @@ header{position:relative}
 @keyframes temoUploadSpin{to{transform:rotate(360deg)}}
 </style>
 <style id="messenger-user-name-under-logo">
+#ownHeaderIdentity{display:contents}
 @media(max-width:680px){
- .app{position:relative!important}
- header .user{
-  position:fixed!important;left:8px!important;top:80px!important;
-  order:initial!important;margin:0!important;width:76px!important;
-  display:block!important;text-align:center!important;
-  font-size:15px!important;line-height:20px!important;
-  white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;
- }
- header .user:before{display:none!important;content:none!important}
+ header{position:relative!important}
+ #ownHeaderIdentity{position:absolute!important;left:8px!important;top:44px!important;display:flex!important;flex-direction:column!important;align-items:center!important;gap:3px!important;width:68px!important;z-index:5!important}
+ #ownHeaderIdentity #ownHeaderAvatar{width:64px!important;height:64px!important;min-width:64px!important;margin:0!important;display:block!important}
+ #ownHeaderIdentity #userName{position:static!important;display:block!important;width:100%!important;margin:0!important;padding:0!important;text-align:center!important;font-size:14px!important;line-height:18px!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+ #ownHeaderIdentity #userName:before{display:none!important;content:none!important}
 }
 </style>
 </head>
@@ -704,7 +701,7 @@ let avatarSourceImage=null,avatarCropZoom=1;
 const avatarInput=document.createElement('input');avatarInput.type='file';avatarInput.accept='image/*';avatarInput.hidden=true;document.body.appendChild(avatarInput);
 const avatarOverlay=document.createElement('div');avatarOverlay.id='avatarCropOverlay';avatarOverlay.innerHTML='<div id="avatarCropBox"><b>პროფილის ფოტო</b><div id="avatarCropViewport"><img id="avatarCropPreview" alt="ფოტოს წინასწარი ნახვა" draggable="false"></div><label for="avatarCropZoom">გადიდება / შემცირება</label><input id="avatarCropZoom" type="range" min="1" max="3" step="0.05" value="1"><div id="avatarCropActions"><button type="button" id="avatarCropCancel">გაუქმება</button><button type="button" id="avatarCropSave" class="primary">შენახვა</button></div></div>';document.body.appendChild(avatarOverlay);
 const avatarPreview=avatarOverlay.querySelector('#avatarCropPreview'),avatarZoom=avatarOverlay.querySelector('#avatarCropZoom');
-const ownHeaderAvatar=document.createElement('img');ownHeaderAvatar.id='ownHeaderAvatar';ownHeaderAvatar.alt='';ownHeaderAvatar.hidden=true;ownHeaderAvatar.style.cssText='width:34px;height:34px;min-width:34px;border-radius:50%;object-fit:cover;border:1px solid #2999df;vertical-align:middle;margin-right:7px;display:inline-block';$('userName').parentNode.insertBefore(ownHeaderAvatar,$('userName'));
+const ownHeaderIdentity=document.createElement('div');ownHeaderIdentity.id='ownHeaderIdentity';const ownHeaderAvatar=document.createElement('img');ownHeaderAvatar.id='ownHeaderAvatar';ownHeaderAvatar.alt='';ownHeaderAvatar.hidden=true;ownHeaderAvatar.style.cssText='width:34px;height:34px;min-width:34px;border-radius:50%;object-fit:cover;border:1px solid #2999df;vertical-align:middle;margin-right:7px;display:inline-block';ownHeaderIdentity.append(ownHeaderAvatar,$('userName'));$('userName').parentNode.insertBefore(ownHeaderIdentity,$('userName'));
 function applyOwnHeaderAvatar(src){const fallback='data:image/svg+xml;charset=UTF-8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><circle cx="12" cy="7.5" r="4.2" fill="#2999df"/><path d="M3.5 21c.5-4.5 3.8-7 8.5-7s8.5 2.5 8.5 7" fill="#2999df"/></svg>');ownHeaderAvatar.src=src||fallback;ownHeaderAvatar.hidden=false}
 try{applyOwnHeaderAvatar(localStorage.getItem('temoMessengerAvatar_'+uid)||'')}catch(e){}
 
