@@ -7088,7 +7088,7 @@ function startNotesReminderWatcher(){
     if(!currentUserId||currentUser===ADMIN_USER||editingNoteId||document.hidden)return;
     const notesPage=document.getElementById('notesPage');
     if(notesPage&&!notesPage.classList.contains('pageHidden'))loadNotes();
-  },15000);
+  },60000);
   window.addEventListener('online',()=>{
     if(currentUserId&&currentUser!==ADMIN_USER&&!editingNoteId&&document.visibilityState==='visible')loadNotes();
   });
