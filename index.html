@@ -9459,6 +9459,7 @@ body>#dailyBottomControls .dailyArchiveToggle[aria-pressed="true"]{
 </style>
 
 <style id="temo-disable-pull-to-refresh">
-html,body{overscroll-behavior-y:none!important;}
-#mainPage,#settingsPage,#userManagementPage,#walletPage,#notesPage{overscroll-behavior-y:none!important;}
+/* Allow native pull-to-refresh in mobile browsers */
+html,body{overscroll-behavior-y:auto!important;}
+#mainPage,#settingsPage,#userManagementPage,#walletPage,#notesPage{overscroll-behavior-y:auto!important;}
 </style>
