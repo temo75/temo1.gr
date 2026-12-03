@@ -2837,7 +2837,7 @@ function rememberSessionUser(raw){
   localStorage.setItem(USERS_KEY,JSON.stringify(users));
   return user;
 }
-async function completeLogin(u,sessionToken){const user=rememberSessionUser(u);if(user.blocked===true||user.authorized!==true||typeof sessionToken!=='string'||!sessionToken){$('loginError').textContent='შესვლა ვერ მოხერხდა';$('loginPassword').value='';return;}currentUser=user.name;currentUserId=user.id;expenses=loadLocalExpenses();renderExpenses();localStorage.setItem(SESSION_USER_KEY,currentUser);localStorage.setItem(SESSION_USER_ID_KEY,currentUserId);localStorage.setItem(BRIDGE_SESSION_KEY,sessionToken);localStorage.setItem(AUTH_KEY,'yes');try{if(window.AndroidReminder&&typeof window.AndroidReminder.setNotesEndpoint==='function'){window.AndroidReminder.setNotesEndpoint(FIREBASE_DB_URL+'/notes/'+firebaseUserKey(currentUserId)+'.json');}}catch(e){}if(typeof window.loadNeonSettings==='function')await window.loadNeonSettings();$('loginScreen').classList.add('hidden');if($('bottomNav'))$('bottomNav').style.display='grid';$('loginPassword').value='';$('loginError').textContent='';jobs=loadUserJobs();loadAIMemory();updateUserUI();showTEMOPushWelcomePrompt();setupTEMOPushFirstGesture();render();startJobsSyncWatcher();ensureTEMOPushSubscription().catch(()=>{});startDailySyncWatcher();syncExpensesFromFirebase();syncJobsFromFirebase().then(()=>{updateMonthFilter();render();renderList();renderMonths();renderReceivableModal();}).catch(e=>console.warn('Firebase jobs sync failed:',e));}
+async function completeLogin(u,sessionToken){const user=rememberSessionUser(u);if(user.blocked===true||user.authorized!==true||typeof sessionToken!=='string'||!sessionToken){$('loginError').textContent='შესვლა ვერ მოხერხდა';$('loginPassword').value='';return;}currentUser=user.name;currentUserId=user.id;expenses=loadLocalExpenses();renderExpenses();localStorage.setItem(SESSION_USER_KEY,currentUser);localStorage.setItem(SESSION_USER_ID_KEY,currentUserId);localStorage.setItem(BRIDGE_SESSION_KEY,sessionToken);localStorage.setItem(AUTH_KEY,'yes');try{if(window.AndroidReminder&&typeof window.AndroidReminder.setNotesEndpoint==='function'){window.AndroidReminder.setNotesEndpoint(FIREBASE_DB_URL+'/notes/'+firebaseUserKey(currentUserId)+'.json');}}catch(e){}if(typeof window.loadNeonSettings==='function')await window.loadNeonSettings();$('loginScreen').classList.add('hidden');if($('bottomNav'))$('bottomNav').style.display='grid';$('loginPassword').value='';$('loginError').textContent='';jobs=loadUserJobs();loadAIMemory();updateUserUI();showTEMOPushWelcomePrompt();setupTEMOPushFirstGesture();render();if(user.name===ADMIN_USER){syncUsersFromFirebase().then(()=>renderManagedUsers());}startJobsSyncWatcher();ensureTEMOPushSubscription().catch(()=>{});startDailySyncWatcher();syncExpensesFromFirebase();syncJobsFromFirebase().then(()=>{updateMonthFilter();render();renderList();renderMonths();renderReceivableModal();}).catch(e=>console.warn('Firebase jobs sync failed:',e));}
 async function login(){const name=$('loginName').value.trim(),pass=$('loginPassword').value;$('loginError').textContent='';if(!name||!pass){$('loginError').textContent='შეიყვანე სახელი და პაროლი';return;}try{const result=await bridgeRequest('login',{username:name,password:pass},'');if(!result?.user||!result?.sessionToken)throw new Error('Invalid authentication response');await completeLogin(result.user,result.sessionToken);}catch(error){$('loginError').textContent=error?.status===401?'სახელი ან პაროლი არასწორია ან მომხმარებელი დაბლოკილია':'შესვლა დროებით მიუწვდომელია. სცადე მოგვიანებით.';$('loginPassword').value='';$('loginPassword').focus();}}
 function renderLoginUsers(){}
 window.addEventListener('DOMContentLoaded',async()=>{
@@ -2892,7 +2892,7 @@ window.addEventListener('DOMContentLoaded',async()=>{
   document.documentElement.classList.remove('auth-booting');
   document.documentElement.classList.remove('site-white-boot');
   updateUserUI();
-  if(currentUser===ADMIN_USER)renderManagedUsers();
+  if(currentUser===ADMIN_USER){syncUsersFromFirebase().then(()=>renderManagedUsers());}
   const chatText=$('userChatText');
   if(chatText){chatText.addEventListener('input',updateUserChatCount);updateUserChatCount();}
   setInterval(async()=>{
@@ -2900,7 +2900,7 @@ window.addEventListener('DOMContentLoaded',async()=>{
       await syncUsersFromFirebase();
       await renderManagedUsers();
     }
-  },1000);
+  },15*60*1000);
   setInterval(async()=>{
     if(currentUser===ADMIN_USER){await renderAdminMessages();await updateMessagesNavDot();}
     else if(currentUser){await loadAndRenderUserChat();await updateMessagesNavDot();}
@@ -5307,18 +5307,7 @@ async function renderManagedUsers(){
   const box=$('userManagementList');
   if(!box)return;
 
-  let users=getUsers();
-  if(currentUser===ADMIN_USER){
-    const remote=await loadUsersFromFirebase();
-    if(Array.isArray(remote)){
-      users=remote.map(normalizeUser).filter(u=>u.name&&!isRemovedUser(u));
-      if(!users.some(u=>u.name.toUpperCase()===ADMIN_USER)){
-        users.unshift(normalizeUser({id:'admin-temo',name:ADMIN_USER,password:AUTH_PASSWORD,admin:true,authorized:true,blocked:false}));
-      }
-      localStorage.setItem(USERS_KEY,JSON.stringify(users));
-    }
-  }
-
+  const users=getUsers();
   const list=users.filter(u=>!u.admin&&u.name.toUpperCase()!==ADMIN_USER&&!isRemovedUser(u));
   const key=JSON.stringify(list.map(u=>[u.id,u.name,u.password,u.email,u.blocked===true,u.admin===true]));
 
