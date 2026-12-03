@@ -3104,7 +3104,7 @@ function startJobsSyncWatcher(){
   if(jobsSyncTimer)clearInterval(jobsSyncTimer);
   if(currentUser===ADMIN_USER||!currentUserId)return;
   const run=()=>{if(!document.hidden)syncJobsFromFirebase().catch(e=>console.warn('Firebase jobs sync failed:',e));};
-  jobsSyncTimer=setInterval(run,15000);
+  jobsSyncTimer=setInterval(run,60000);
   if(!jobsSyncEventsBound){
     window.addEventListener('focus',run);
     window.addEventListener('pageshow',run);
