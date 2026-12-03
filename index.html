@@ -2901,13 +2901,18 @@ window.addEventListener('DOMContentLoaded',async()=>{
       await renderManagedUsers();
     }
   },15*60*1000);
-  setInterval(async()=>{
+  const refreshChatIfVisible=async()=>{
+    if(document.hidden||!currentUser)return;
     if(currentUser===ADMIN_USER){
       const chats=await loadAllAdminChats();if(chats!==null){await renderAdminMessages(chats);await updateMessagesNavDot(chats);}
-    }else if(currentUser){
+    }else{
       const thread=await loadChatThread(currentUserId);if(thread!==null){await loadAndRenderUserChat(thread);await updateMessagesNavDot(thread);}
     }
-  },3000);
+  };
+  setInterval(refreshChatIfVisible,15000);
+  window.addEventListener('focus',refreshChatIfVisible);
+  window.addEventListener('pageshow',refreshChatIfVisible);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshChatIfVisible();});
   setInterval(()=>{
     if(currentUser&&currentUserId&&localStorage.getItem(BRIDGE_SESSION_KEY)){
       bridgeRequest('session').catch(error=>console.warn('Session refresh deferred:',error));
