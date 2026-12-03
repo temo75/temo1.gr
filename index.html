@@ -3784,7 +3784,7 @@ function startDailySyncWatcher(){
   if(dailySyncTimer)clearInterval(dailySyncTimer);
   if(!currentUserId)return;
   const run=()=>{if(!document.hidden)syncDailyFromFirebase().catch(e=>console.warn('Firebase daily sync failed:',e));};
-  dailySyncTimer=setInterval(run,15000);
+  dailySyncTimer=setInterval(run,60000);
   if(!dailySyncEventsBound){
     window.addEventListener('focus',run);
     window.addEventListener('pageshow',run);
