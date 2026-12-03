@@ -605,8 +605,13 @@ export default {
           if (!response.ok || !sessionData?.user || String(sessionData.user.id) !== userId || sessionData.user.blocked === true) {
             return new Response(JSON.stringify({ ok: false, error: "Authentication required" }), { status: 401, headers: corsHeaders });
           }
-          if (String(sessionData.user.name || "").trim().toUpperCase() !== "TEMO") {
-            return new Response(JSON.stringify({ ok: false, error: "Admin access required" }), { status: 403, headers: corsHeaders });
+          const friendsResponse = await env.FIREBASE_BRIDGE.fetch(new Request("https://firebase-bridge.internal/", {
+            method: "POST", headers: { "Content-Type": "application/json", "Origin": "https://temo1.gr" },
+            body: JSON.stringify({ action: "messenger", op: "contacts", sessionToken: String(body.sessionToken) })
+          }));
+          const friends = await friendsResponse.json().catch(() => null);
+          if (!friendsResponse.ok || !Array.isArray(friends) || !friends.some(friend => String(friend.id) === targetId)) {
+            return new Response(JSON.stringify({ ok: false, error: "Friend access required" }), { status: 403, headers: corsHeaders });
           }
         } catch (_) {
           return new Response(JSON.stringify({ ok: false, error: "Push authentication unavailable" }), { status: 503, headers: corsHeaders });
