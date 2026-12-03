@@ -746,7 +746,7 @@ async function openProfile(id){
  const yes=contacts.some(x=>x.id===id);
  $('profileName').textContent=selectedPerson.name;
  const profileBubble=$('profilePanel').querySelector('.profileHead .bubble');if(profileBubble){const photo=String(selectedPerson.avatarUrl||'');profileBubble.innerHTML=photo?'<img src="'+esc(photo)+'" alt="">':'👤';profileBubble.classList.toggle('has-photo',!!photo)}
- $('profileMore').hidden=!yes;$('profileMoreMenu').hidden=true;$('profileChatBox').hidden=true;$('profilePanel').classList.remove('chat-open');
+ $('profileMore').hidden=!yes;$('profileVideo').hidden=!yes;$('profileMoreMenu').hidden=true;$('profileChatBox').hidden=true;$('profilePanel').classList.remove('chat-open');
  if(!profileHistoryOpen){history.pushState({...history.state,__temoMessengerProfile:true},'',location.href);profileHistoryOpen=true}
  $('profilePanel').hidden=false;$('profilePanel').classList.remove('profileSlideOut','profileSlideIn');void $('profilePanel').offsetWidth;$('profilePanel').classList.add('profileSlideIn');$('profilePanel').scrollTop=0;
 }
