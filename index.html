@@ -9458,6 +9458,41 @@ body>#dailyBottomControls .dailyArchiveToggle[aria-pressed="true"]{
 }
 </style>
 
+<script id="temo-android-chrome-pull-refresh">
+(function(){
+  const page=document.getElementById('mainPage');
+  if(!page)return;
+  const ua=navigator.userAgent||'';
+  const isAndroidChrome=/Android/i.test(ua)&&/Chrome\//i.test(ua)&&!/EdgA|OPR|SamsungBrowser|Firefox/i.test(ua);
+  if(!isAndroidChrome)return;
+  let startX=0,startY=0,pulling=false;
+  page.addEventListener('touchstart',function(e){
+    if(e.touches.length!==1||page.scrollTop>1)return;
+    if(e.target.closest('button,input,textarea,select,a,.modal,[contenteditable="true"]'))return;
+    startX=e.touches[0].clientX;
+    startY=e.touches[0].clientY;
+    pulling=true;
+  },{passive:true});
+  page.addEventListener('touchmove',function(e){
+    if(!pulling||e.touches.length!==1)return;
+    const dx=e.touches[0].clientX-startX;
+    const dy=e.touches[0].clientY-startY;
+    if(Math.abs(dx)>Math.abs(dy)*0.8||dy<0){pulling=false;return;}
+  },{passive:true});
+  page.addEventListener('touchend',function(e){
+    if(!pulling)return;
+    pulling=false;
+    const t=e.changedTouches&&e.changedTouches[0];
+    if(!t)return;
+    const dx=t.clientX-startX,dy=t.clientY-startY;
+    if(page.scrollTop<=1&&dy>=100&&Math.abs(dx)<dy*0.7){
+      location.reload();
+    }
+  },{passive:true});
+  page.addEventListener('touchcancel',function(){pulling=false;},{passive:true});
+})();
+</script>
+
 <style id="temo-disable-pull-to-refresh">
 /* Allow native pull-to-refresh in mobile browsers */
 html,body{overscroll-behavior-y:auto!important;}
