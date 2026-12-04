@@ -719,10 +719,18 @@ avatarOverlay.querySelector('#avatarCropSave').onclick=async()=>{if(!avatarSourc
 async function loadPeople(){
  [people,contacts,requests]=await Promise.all([call('users'),call('contacts'),call('requests')]);
  let presence={};try{presence=await call('presence',{mode:'list'})||{}}catch(e){console.warn('Presence check failed; contacts remain available:',e)}
- const onlineIds=new Set(Object.keys(presence).filter(id=>presence[id]===true));people=people.map(u=>({...u,online:onlineIds.has(String(u.id))}));contacts=contacts.map(u=>({...u,online:onlineIds.has(String(u.id))}));const callCounts=await Promise.all(contacts.map(async c=>{try{const history=await call('directMessages',{targetId:c.id});return [String(c.id),history.reduce((n,m)=>n+(/^\[\[TEMO_CALL:\d+:\d+:(?:missed|completed):/.test(String(m.text||''))&&String(m.text||'').endsWith(':'+String(uid)+']]')?1:0),0)]}catch(e){console.warn('Call frequency load:',c.id,e);return [String(c.id),0]}}));const callCountById=new Map(callCounts);contacts=contacts.map((c,i)=>({...c,callCount:callCountById.get(String(c.id))||0,_originalOrder:i})).sort((a,b)=>b.callCount-a.callCount||a._originalOrder-b._originalOrder);
+ const onlineIds=new Set(Object.keys(presence).filter(id=>presence[id]===true));people=people.map(u=>({...u,online:onlineIds.has(String(u.id))}));contacts=contacts.map((u)=>({...u,online:onlineIds.has(String(u.id))}));
  $('contacts').innerHTML=contacts.length?contacts.map(personRow).join(''):'<div class="muted">კონტაქტები ჯერ არ არის</div>';
  $('allUsers').innerHTML='<div class="muted">რეგისტრირებული მომხმარებლები</div>'+people.filter(u=>!contacts.some(c=>String(c.id)===String(u.id))).map(personRow).join('');
  $('incomingRequests').innerHTML=requests.length?'<b>მეგობრობის მოთხოვნები</b>'+requests.map(r=>{const sender=people.find(u=>String(u.id)===String(r.from));const avatar=String(sender?.avatarUrl||r.avatarUrl||r.photoURL||r.photoUrl||r.avatar||'');const icon=avatar?'<img class="requestAvatar" src="'+esc(avatar)+'" alt="">':'<svg class="requestAvatar requestAvatarFallback" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7.5" r="4.2"/><path d="M3.5 21c.5-4.5 3.8-7 8.5-7s8.5 2.5 8.5 7"/></svg>';return '<div class="requestRow"><span class="requestPerson">'+icon+'<span>'+esc(r.name)+'</span></span><span class="personActions"><button data-accept="'+esc(r.from)+'">მიღება</button><button class="danger" data-reject="'+esc(r.from)+'">უარყოფა</button></span></div>'}).join(''):'';
+ // Contact list is displayed immediately; call-history ranking loads in the background.
+ const contactSnapshot=contacts.map(c=>String(c.id));
+ Promise.all(contacts.map(async c=>{try{const history=await call('directMessages',{targetId:c.id});return [String(c.id),history.reduce((n,m)=>n+(/^\\[\\[TEMO_CALL:\\d+:\\d+:(?:missed|completed):/.test(String(m.text||''))&&String(m.text||'').endsWith(':'+String(uid)+']]')?1:0),0)]}catch(e){return [String(c.id),0]}})).then(rows=>{
+  if(contactSnapshot.join('|')!==contacts.map(c=>String(c.id)).join('|'))return;
+  const counts=new Map(rows),sorted=contacts.map((c,i)=>({...c,callCount:counts.get(String(c.id))||0,_originalOrder:i})).sort((a,b)=>b.callCount-a.callCount||a._originalOrder-b._originalOrder);
+  contacts=sorted;$('contacts').innerHTML=contacts.length?contacts.map(personRow).join(''): '<div class="muted">კონტაქტები ჯერ არ არის</div>';
+  bindPeopleActions();
+ }).catch(e=>console.warn('Call frequency load:',e));
  document.querySelectorAll('[data-profile]').forEach(b=>b.onclick=()=>openDirect(b.dataset.profile));
  document.querySelectorAll('[data-add]').forEach(b=>b.onclick=async()=>{try{const targetId=b.dataset.add;await call('requestFriend',{targetId});try{const pr=await fetch('https://temo-ai.temo75elia.workers.dev',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'push-friend-request',userId:uid,targetId,sessionToken:getToken()})});const pd=await pr.json().catch(()=>({}));if(!pr.ok||!pd.ok)console.warn('Friend request Push:',pr.status,pd)}catch(pushError){console.warn('Friend request Push failed:',pushError)}showStatus('მოთხოვნა გაგზავნილია');setTimeout(()=>{if($('status').textContent==='მოთხოვნა გაგზავნილია')$('status').textContent=''},3000);await loadPeople()}catch(e){showStatus(e.message)}});
  document.querySelectorAll('[data-chat]').forEach(b=>b.onclick=()=>openDirect(b.dataset.chat));
@@ -1171,6 +1179,16 @@ const directLog=$('directLog');let pressTimer=null,pressStart=null,lastLongPress
 })();
 let validatedToken='';let validating=false;async function init(){const activeToken=getToken();if(!user||!uid||!activeToken){showStatus('ჯერ TEMO1.gr-ზე შედი.');return}if(validating)return;validating=true;try{const r=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'session',sessionToken:activeToken})});if(!r.ok)throw new Error('სესია ვადაგასულია. TEMO1.gr-ზე თავიდან შედი.');validatedToken=activeToken;$('userName').textContent=user;$('adminTestSwitch').hidden=String(user).trim().toUpperCase()!=='TEMO';$('app').hidden=false;showStatus('');try{const ownPhoto=await call('avatarGet');applyOwnHeaderAvatar(ownPhoto.avatarUrl||'');await loadPeople();const params=new URLSearchParams(location.search);if(params.get('friendRequest')==='1'){const box=$('incomingRequests');box.scrollIntoView({behavior:'smooth',block:'center'});history.replaceState(null,'',location.pathname)}const chatId=params.get('chat');if(chatId&&contacts.some(c=>String(c.id)===String(chatId))){history.replaceState(null,'',location.pathname);await openDirect(chatId)}}catch(e){showStatus('მომხმარებლების სია ვერ ჩაიტვირთა. საჭიროა Cloudflare Worker-ის განახლება.')}}catch(e){$('app').hidden=false;$('userName').textContent=user;showStatus(e.message||'კავშირის შეცდომა')}finally{validating=false}}
 init();
+async function refreshMessengerPresence(){
+ if(document.hidden||!uid||!getToken())return;
+ try{
+  const state=await call('presence',{mode:'list'}),onlineIds=new Set(Object.keys(state||{}).filter(id=>state[id]===true));
+  people=people.map(u=>({...u,online:onlineIds.has(String(u.id))}));
+  contacts=contacts.map(u=>({...u,online:onlineIds.has(String(u.id))}));
+  document.querySelectorAll('[data-profile]').forEach(b=>{const dot=b.querySelector('.presenceDot');if(dot)dot.classList.toggle('online',onlineIds.has(String(b.dataset.profile)))});
+  document.querySelectorAll('[data-video-call],[data-chat]').forEach(b=>{const id=String(b.dataset.videoCall||b.dataset.chat||''),online=onlineIds.has(id);b.classList.toggle('online',online)});
+ }catch(e){console.warn('Messenger presence refresh:',e)}
+}
 async function setMyPresence(online){if(!uid||!getToken())return;try{if(online)await call('presence',{mode:'beat'})}catch(e){}}
 setMyPresence(true);
 setInterval(()=>{if(!document.hidden)setMyPresence(true)},15000);
@@ -1178,7 +1196,7 @@ document.addEventListener('visibilitychange',()=>setMyPresence(!document.hidden)
 window.addEventListener('pagehide',()=>{if(uid&&getToken())fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'messenger',op:'presence',online:false,sessionToken:getToken()}),keepalive:true}).catch(()=>{})});
 window.addEventListener('focus',()=>{const latest=getToken();if(latest&&latest!==validatedToken)init()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){const latest=getToken();if(latest&&latest!==validatedToken)init()}});
-setInterval(()=>loadPeople().catch(()=>{}),5000);
+setInterval(()=>refreshMessengerPresence().catch(()=>{}),15000);
 })();
 </script>
 
