@@ -406,7 +406,7 @@ export default {
         if (op === "presence") {
           const presencePath = "messenger/presence";
           if (input.mode === "beat" || input.online === true) {
-            await firebaseRequest(env, presencePath + "/" + firebaseUserKey(claims.sub), "PUT", true);
+            await firebaseRequest(env, presencePath + "/" + firebaseUserKey(claims.sub), "PUT", Date.now());
             return respond({ok:true},200);
           }
           if (input.online === false) {
@@ -421,9 +421,11 @@ export default {
             const presence = storedPresence && typeof storedPresence === "object" ? storedPresence : {};
             const users = normalizedUsers(storedUsers);
             const online = {};
+            const now = Date.now();
             for (const raw of users) {
               const user = safeUser(raw);
-              if (user.id && presence[firebaseUserKey(user.id)] === true) online[user.id] = true;
+              const lastBeat = user.id ? Number(presence[firebaseUserKey(user.id)]) : 0;
+              if (user.id && Number.isFinite(lastBeat) && lastBeat > 0 && now - lastBeat < 10000) online[user.id] = true;
             }
             return respond(online,200);
           }
