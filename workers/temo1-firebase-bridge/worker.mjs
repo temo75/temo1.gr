@@ -389,45 +389,6 @@ export default {
         return value === true;
       };
       try {
-        if (op === "bootstrap") {
-          const [storedUsers, friendData, requestData, blockedData] = await Promise.all([
-            firebaseRequest(env, "users", "GET"),
-            firebaseRequest(env, "messenger/friends/" + firebaseUserKey(claims.sub), "GET"),
-            firebaseRequest(env, "messenger/requests/" + firebaseUserKey(claims.sub), "GET"),
-            firebaseRequest(env, "messenger/blocks/" + firebaseUserKey(claims.sub), "GET")
-          ]);
-          const safe = normalizedUsers(storedUsers).map(safeUser);
-          const blocked = blockedData || {};
-          const people = safe.filter(u => u.id !== claims.sub && u.authorized && !u.blocked && !u.admin && blocked[firebaseUserKey(u.id)] !== true).map(u => ({id:u.id,name:u.name}));
-          const friends = friendData || {};
-          const contacts = Object.keys(friends).filter(id => friends[id] === true).map(id => {
-            const u = safe.find(item => item.id === id);
-            return u ? {id:u.id,name:u.name} : null;
-          }).filter(Boolean);
-          const requests = Object.entries(requestData || {}).filter(([,r]) => r && r.status === "pending").map(([id,r]) => {
-            const u = safe.find(item => item.id === r.from);
-            return {id,from:r.from,name:u ? u.name : "მომხმარებელი",createdAt:r.createdAt};
-          });
-          return respond({people,contacts,requests},200);
-        }
-        if (op === "presence") {
-          const mode = String(input.mode || "");
-          const ownPath = "messenger/presence/" + firebaseUserKey(claims.sub);
-          if (mode === "list") {
-            const records = await firebaseRequest(env, "messenger/presence", "GET") || {};
-            const cutoff = Date.now() - 45_000;
-            const online = {};
-            for (const [id, record] of Object.entries(records)) {
-              if (record && record.online === true && Number(record.updatedAt || 0) >= cutoff) online[id] = true;
-            }
-            return respond(online,200);
-          }
-          if (mode === "beat" || input.online === false) {
-            await firebaseRequest(env,ownPath,"PUT",{online:input.online !== false,updatedAt:Date.now()});
-            return respond({ok:true},200);
-          }
-          return respond({error:"Invalid presence operation"},400);
-        }
         if (op === "users") {
           const users=normalizedUsers(await firebaseRequest(env,"users","GET"));
           const blocked=await firebaseRequest(env,"messenger/blocks/"+firebaseUserKey(claims.sub),"GET")||{};
