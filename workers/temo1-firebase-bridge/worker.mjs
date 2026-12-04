@@ -405,15 +405,12 @@ export default {
       try {
         if (op === "presence") {
           const presencePath = "messenger/presence";
-          const sessionId=String(input.sessionId||"");
-          if(!/^[A-Za-z0-9_-]{1,64}$/.test(sessionId))return respond({error:"Invalid presence session"},400);
-          const ownPath=presencePath+"/"+firebaseUserKey(claims.sub)+"/"+sessionId;
           if (input.mode === "beat" || input.online === true) {
-            await firebaseRequest(env, ownPath, "PUT", Date.now());
+            await firebaseRequest(env, presencePath + "/" + firebaseUserKey(claims.sub), "PUT", true);
             return respond({ok:true},200);
           }
           if (input.online === false) {
-            await firebaseRequest(env, ownPath, "DELETE");
+            await firebaseRequest(env, presencePath + "/" + firebaseUserKey(claims.sub), "PUT", false);
             return respond({ok:true},200);
           }
           if (input.mode === "list") {
@@ -423,11 +420,10 @@ export default {
             ]);
             const presence = storedPresence && typeof storedPresence === "object" ? storedPresence : {};
             const users = normalizedUsers(storedUsers);
-            const online = {}, now=Date.now(), ttl=60000;
+            const online = {};
             for (const raw of users) {
-              const user = safeUser(raw), entry=presence[firebaseUserKey(user.id)];
-              const active=entry&&typeof entry==="object"&&Object.values(entry).some(ts=>Number(ts)>0&&now-Number(ts)<ttl);
-              if (user.id && active) online[user.id] = true;
+              const user = safeUser(raw);
+              if (user.id && presence[firebaseUserKey(user.id)] === true) online[user.id] = true;
             }
             return respond(online,200);
           }
