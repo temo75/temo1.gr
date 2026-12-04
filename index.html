@@ -2856,7 +2856,7 @@ window.addEventListener('DOMContentLoaded',async()=>{
   const savedBridgeToken=localStorage.getItem(BRIDGE_SESSION_KEY)||'';
   let matched=null,sessionCheckUnavailable=false;
   if(savedBridgeToken){
-    try{const checked=await Promise.race([bridgeRequest('session',{},savedBridgeToken),new Promise((_,reject)=>setTimeout(()=>reject(new Error('Session check timeout')),1200))]);matched=checked?.user||null;if(!matched)sessionCheckUnavailable=true;}
+    try{const checked=await bridgeRequest('session',{},savedBridgeToken);matched=checked?.user||null;if(!matched)sessionCheckUnavailable=true;}
     catch(error){if(error?.status!==401)sessionCheckUnavailable=true;}
   }
   const savedSessionUsable=localStorage.getItem(AUTH_KEY)==='yes'&&!!savedUserId&&!!savedBridgeToken&&!!currentUser;
@@ -2867,7 +2867,7 @@ window.addEventListener('DOMContentLoaded',async()=>{
     try{if(window.AndroidReminder&&typeof window.AndroidReminder.setNotesEndpoint==='function'){window.AndroidReminder.setNotesEndpoint(FIREBASE_DB_URL+'/notes/'+firebaseUserKey(currentUserId)+'.json');}}catch(e){}
     localStorage.setItem(SESSION_USER_KEY,currentUser);
     localStorage.setItem(SESSION_USER_ID_KEY,currentUserId);
-    if(typeof window.loadNeonSettings==='function')window.loadNeonSettings().catch(e=>console.warn('Neon settings load failed:',e));
+    if(typeof window.loadNeonSettings==='function')await window.loadNeonSettings();
     $('loginScreen').classList.add('hidden');
     if($('bottomNav'))$('bottomNav').style.display='grid';
     jobs=loadUserJobs();loadAIMemory();updateUserUI();showTEMOPushWelcomePrompt();setupTEMOPushFirstGesture();render();
@@ -3562,47 +3562,7 @@ function exportMyDataPdf(){
   th,td{border:1px solid #aaa;padding:7px;text-align:left;font-size:12px}
   th{background:#eee}
   @media print{body{padding:10px}.noPrint{display:none}}
-  </style>
-<!-- TEMO mobile bottom navigation/content separation fix -->
-<style id="temo-mobile-bottom-nav-clearance">
-@media (max-width:700px){
-  #bottomNav{
-    position:fixed!important;
-    left:0!important;
-    right:0!important;
-    bottom:0!important;
-    width:100%!important;
-    height:82px!important;
-    min-height:82px!important;
-    box-sizing:border-box!important;
-    background:#000!important;
-    opacity:1!important;
-    border:0!important;
-    border-radius:0!important;
-    box-shadow:none!important;
-    padding:5px 8px!important;
-    z-index:2147483647!important;
-  }
-  #mainPage,#settingsPage,#userManagementPage,#walletPage,#notesPage{
-    top:0!important;
-    bottom:82px!important;
-    height:calc(100dvh - 82px)!important;
-    max-height:calc(100dvh - 82px)!important;
-    padding:18px!important;
-    box-sizing:border-box!important;
-  }
-  body.temo-mobile-keyboard-nav-fixed #mainPage,
-  body.temo-mobile-keyboard-nav-fixed #settingsPage,
-  body.temo-mobile-keyboard-nav-fixed #userManagementPage,
-  body.temo-mobile-keyboard-nav-fixed #walletPage,
-  body.temo-mobile-keyboard-nav-fixed #notesPage{
-    bottom:0!important;
-    height:100dvh!important;
-    max-height:100dvh!important;
-  }
-}
-</style>
-</head><body>
+  </style></head><body>
   <h1>${esc(t.title)} — ${esc(dateText)}</h1>
   <h2>${esc(t.summary)}</h2>
   <div class="summary">
@@ -9534,41 +9494,4 @@ body>#dailyBottomControls .dailyArchiveToggle[aria-pressed="true"]{
 /* Allow native pull-to-refresh in mobile browsers */
 html,body{overscroll-behavior-y:auto!important;}
 #mainPage,#settingsPage,#userManagementPage,#walletPage,#notesPage{overscroll-behavior-y:auto!important;}
-</style>
-
-
-<!-- TEMO ANDROID: keep web navigation above Android system navigation area -->
-<style id="temo-android-system-nav-clearance-v2">
-@media (max-width:700px){
-  html body.temo-android-app #bottomNav{
-    position:fixed!important;
-    left:0!important;
-    right:0!important;
-    bottom:76px!important;
-    height:64px!important;
-    min-height:64px!important;
-    padding:2px 7px!important;
-    margin:0!important;
-    background:#000!important;
-    background-color:#000!important;
-    opacity:1!important;
-    backdrop-filter:none!important;
-    -webkit-backdrop-filter:none!important;
-    border:0!important;
-    border-radius:0!important;
-    box-shadow:none!important;
-    z-index:2147483647!important;
-  }
-  html body.temo-android-app #mainPage,
-  html body.temo-android-app #settingsPage,
-  html body.temo-android-app #userManagementPage,
-  html body.temo-android-app #walletPage,
-  html body.temo-android-app #expensesPage,
-  html body.temo-android-app #notesPage{
-    bottom:150px!important;
-    height:calc(100dvh - 150px)!important;
-    max-height:calc(100dvh - 150px)!important;
-    padding-bottom:18px!important;
-  }
-}
 </style>
