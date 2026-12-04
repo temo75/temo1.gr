@@ -541,7 +541,7 @@ export default {
           if(!validId(targetId)||targetId===claims.sub)return respond({error:"Invalid user"},400);
           const users=normalizedUsers(await firebaseRequest(env,"users","GET"));
           const target=users.find(x=>safeUser(x).id===targetId);
-          if(!target||!safeUser(target).authorized||safeUser(target).blocked||safeUser(target).admin)return respond({error:"User not found"},404);
+          if(!target||!safeUser(target).authorized||safeUser(target).blocked)return respond({error:"User not found"},404);
           if(await blockedBy(claims.sub,targetId)||await blockedBy(targetId,claims.sub))return respond({error:"მომხმარებელი დაბლოკილია"},403);
           const mine=await firebaseRequest(env,"messenger/friends/"+firebaseUserKey(claims.sub)+"/"+firebaseUserKey(targetId),"GET");
           if(mine===true)return respond({status:"friends"},200);
