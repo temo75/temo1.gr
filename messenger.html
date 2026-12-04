@@ -1170,7 +1170,41 @@ const directLog=$('directLog');let pressTimer=null,pressStart=null,lastLongPress
  window.addEventListener('touchend',finish,{passive:true,capture:true});
  window.addEventListener('touchcancel',reset,{passive:true,capture:true});
 })();
-let validatedToken='';let validating=false;async function init(){const activeToken=getToken();if(!user||!uid||!activeToken){showStatus('ჯერ TEMO1.gr-ზე შედი.');return}if(validating)return;validating=true;try{const r=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'session',sessionToken:activeToken})});if(!r.ok)throw new Error('სესია ვადაგასულია. TEMO1.gr-ზე თავიდან შედი.');validatedToken=activeToken;$('userName').textContent=user;$('adminTestSwitch').hidden=String(user).trim().toUpperCase()!=='TEMO';$('app').hidden=false;showStatus('');const photoTask=call('avatarGet').then(ownPhoto=>applyOwnHeaderAvatar(ownPhoto.avatarUrl||'')).catch(e=>console.warn('Avatar load:',e));await loadPeople();photoTask;const params=new URLSearchParams(location.search);if(params.get('friendRequest')==='1'){const box=$('incomingRequests');box.scrollIntoView({behavior:'smooth',block:'center'});history.replaceState(null,'',location.pathname)}const chatId=params.get('chat');if(chatId&&contacts.some(c=>String(c.id)===String(chatId))){history.replaceState(null,'',location.pathname);await openDirect(chatId)}}catch(e){showStatus('მომხმარებლების სია ვერ ჩაიტვირთა. საჭიროა Cloudflare Worker-ის განახლება.')}}catch(e){$('app').hidden=false;$('userName').textContent=user;showStatus(e.message||'კავშირის შეცდომა')}finally{validating=false}}
+let validatedToken='';let validating=false;
+async function init(){
+ const activeToken=getToken();
+ if(!user||!uid||!activeToken){showStatus('ჯერ TEMO1.gr-ზე შედი.');return}
+ if(validating)return;
+ validating=true;
+ try{
+  const r=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'session',sessionToken:activeToken})});
+  if(!r.ok)throw new Error('სესია ვადაგასულია. TEMO1.gr-ზე თავიდან შედი.');
+  validatedToken=activeToken;
+  $('userName').textContent=user;
+  $('adminTestSwitch').hidden=String(user).trim().toUpperCase()!=='TEMO';
+  $('app').hidden=false;
+  showStatus('');
+  call('avatarGet').then(ownPhoto=>applyOwnHeaderAvatar(ownPhoto.avatarUrl||'')).catch(e=>console.warn('Avatar load:',e));
+  await loadPeople();
+  const params=new URLSearchParams(location.search);
+  if(params.get('friendRequest')==='1'){
+   const box=$('incomingRequests');
+   box.scrollIntoView({behavior:'smooth',block:'center'});
+   history.replaceState(null,'',location.pathname);
+  }
+  const chatId=params.get('chat');
+  if(chatId&&contacts.some(c=>String(c.id)===String(chatId))){
+   history.replaceState(null,'',location.pathname);
+   await openDirect(chatId);
+  }
+ }catch(e){
+  $('app').hidden=false;
+  $('userName').textContent=user;
+  showStatus(e.message||'კავშირის შეცდომა');
+ }finally{
+  validating=false;
+ }
+}
 init();
 async function refreshMessengerPresence(){
  if(document.hidden||!uid||!getToken())return;
