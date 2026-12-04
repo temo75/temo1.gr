@@ -1210,6 +1210,7 @@ async function init(){
  }
 }
 init();
+const presenceSessionId=(crypto.randomUUID?crypto.randomUUID():('p'+Date.now().toString(36)+Math.random().toString(36).slice(2))).replace(/[^A-Za-z0-9_-]/g,'').slice(0,64);
 async function refreshMessengerPresence(){
  if(document.hidden||!uid||!getToken())return;
  try{
@@ -1220,14 +1221,14 @@ async function refreshMessengerPresence(){
   document.querySelectorAll('[data-video-call],[data-chat]').forEach(b=>{const id=String(b.dataset.videoCall||b.dataset.chat||''),online=onlineIds.has(id);b.classList.toggle('online',online)});
  }catch(e){console.warn('Messenger presence refresh:',e)}
 }
-async function setMyPresence(online){if(!uid||!getToken())return;try{if(online)await call('presence',{mode:'beat'})}catch(e){}}
+async function setMyPresence(online){if(!uid||!getToken())return;try{await call('presence',online?{mode:'beat',sessionId:presenceSessionId}:{online:false,sessionId:presenceSessionId})}catch(e){}}
 setMyPresence(true);
-setInterval(()=>{if(!document.hidden)setMyPresence(true)},15000);
-document.addEventListener('visibilitychange',()=>setMyPresence(!document.hidden));
-window.addEventListener('pagehide',()=>{if(uid&&getToken())fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'messenger',op:'presence',online:false,sessionToken:getToken()}),keepalive:true}).catch(()=>{})});
-window.addEventListener('focus',()=>{const latest=getToken();if(latest&&latest!==validatedToken)init()});
-document.addEventListener('visibilitychange',()=>{if(!document.hidden){const latest=getToken();if(latest&&latest!==validatedToken)init()}});
-setInterval(()=>refreshMessengerPresence().catch(()=>{}),15000);
+setInterval(()=>setMyPresence(true),12000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)setMyPresence(true)});
+window.addEventListener('pagehide',()=>{if(uid&&getToken())fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'messenger',op:'presence',online:false,sessionId:presenceSessionId,sessionToken:getToken()}),keepalive:true}).catch(()=>{})});
+window.addEventListener('focus',()=>{const latest=getToken();if(latest&&latest!==validatedToken)init();setMyPresence(true)});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){const latest=getToken();if(latest&&latest!==validatedToken)init();setMyPresence(true)}});
+setInterval(()=>refreshMessengerPresence().catch(()=>{}),5000);
 let peopleAutoRefreshBusy=false;
 setInterval(async()=>{
  if(document.hidden||peopleAutoRefreshBusy||!getToken())return;
