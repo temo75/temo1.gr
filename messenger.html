@@ -938,27 +938,30 @@ async function makePeer(){
 }
 async function closeVideoCallPush(){try{if(!('serviceWorker'in navigator))return;const reg=await navigator.serviceWorker.ready;const notes=await reg.getNotifications();notes.filter(n=>String(n.tag||'').startsWith('temo-video-call')).forEach(n=>n.close())}catch(e){}}
 async function sendVideoCallPushStop(call){if(!call||callSide!=='caller')return;const targetId=String(call.targetId||selectedPerson?.id||'');if(!targetId)return;try{await fetch('https://temo-ai.temo75elia.workers.dev',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'push-video-call-stop',userId:uid,targetId,callId:call.id,sessionToken:getToken()})})}catch(e){console.warn('Video call Push stop:',e)}}
-async function stopVideo(end=true){
+function stopVideo(end=true){
  stopRingtone();closeVideoCallPush();
  if(callTimeout){clearTimeout(callTimeout);callTimeout=null;}
  if(callPoll)clearInterval(callPoll);callPoll=null;
  if(callPushTimer)clearInterval(callPushTimer);callPushTimer=null;callPushBusy=false;
- const endingCall=activeCall;
- if(end&&endingCall){if(callAnsweredAt)sendVideoCallPushStop(endingCall);try{await call('callEnd',{callId:endingCall.id})}catch(e){console.warn('Call end sync:',e)}}
- if(endingCall&&callSide==='caller'&&!callRecordSaved&&callStartedAt){
-  callRecordSaved=true;
-  const targetId=String(endingCall.targetId||selectedPerson?.id||directTarget||'');
-  const duration=callAnsweredAt?Math.max(0,Math.floor((Date.now()-callAnsweredAt)/1000)):0;
-  const outcome=callAnsweredAt?'completed':'missed';
-  if(targetId)try{await call('sendDirect',{targetId,text:'[[TEMO_CALL:'+callStartedAt+':'+duration+':'+outcome+':'+uid+']]'});}catch(e){console.warn('Call history save:',e)}
- }
+ const endingCall=activeCall, endingSide=callSide, answeredAt=callAnsweredAt, startedAt=callStartedAt;
+ const saveHistory=!!(endingCall&&endingSide==='caller'&&!callRecordSaved&&startedAt);
+ const targetId=String(endingCall?.targetId||selectedPerson?.id||directTarget||'');
+ const duration=answeredAt?Math.max(0,Math.floor((Date.now()-answeredAt)/1000)):0;
+ const outcome=answeredAt?'completed':'missed';
+ callRecordSaved=callRecordSaved||saveHistory;
  callStartedAt=0;callAnsweredAt=0;callRecordSaved=false;
  if(pc){pc.close();pc=null}
  if(localStream){localStream.getTracks().forEach(t=>t.stop());localStream=null}
  remoteVideo.srcObject=null;localVideo.srcObject=null;activeCall=null;callSide='';seenCandidates.clear();remoteReady=false;
  videoBox.classList.remove('show');setVideoAction('hangup');
  const callNotice=$('status').textContent;if(/ზარი დასრულდა|მეორე მხარის ვიდეო|ვიდეოკავშირის პრობლემა|ICE:/.test(callNotice))showStatus('');
- startIncomingPolling();
+ const backgroundTasks=[];
+ if(end&&endingCall){
+  if(answeredAt)backgroundTasks.push(Promise.resolve(sendVideoCallPushStop(endingCall)));
+  backgroundTasks.push(call('callEnd',{callId:endingCall.id}));
+ }
+ if(saveHistory&&targetId)backgroundTasks.push(call('sendDirect',{targetId,text:'[[TEMO_CALL:'+startedAt+':'+duration+':'+outcome+':'+uid+']]'}));
+ Promise.allSettled(backgroundTasks).then(()=>startIncomingPolling());
 }
 async function sendOffer(){
  await makePeer();const offer=await pc.createOffer();await pc.setLocalDescription(offer);
