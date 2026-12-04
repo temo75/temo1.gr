@@ -432,11 +432,14 @@ export default {
           return respond({error:"Invalid presence request"},400);
         }
         if (op === "turnCredentials") {
-          const iceServers = [{urls:["stun:stun.l.google.com:19302","stun:stun1.l.google.com:19302"]}];
-          if (env.TURN_URL && env.TURN_USERNAME && env.TURN_CREDENTIAL) {
-            iceServers.push({urls:String(env.TURN_URL).split(",").map(x=>x.trim()).filter(Boolean),username:String(env.TURN_USERNAME),credential:String(env.TURN_CREDENTIAL)});
+          if (!env.TURN_KEY_ID || !env.TURN_KEY_API_TOKEN) return respond({error:"TURN credentials are not configured"},503);
+          const turnResponse = await fetch("https://rtc.live.cloudflare.com/v1/turn/keys/" + encodeURIComponent(env.TURN_KEY_ID) + "/credentials/generate-ice-servers",{method:"POST",headers:{"Authorization":"Bearer " + env.TURN_KEY_API_TOKEN,"Content-Type":"application/json"},body:JSON.stringify({ttl:86400})});
+          const turnData = await turnResponse.json().catch(()=>({}));
+          if (!turnResponse.ok || !Array.isArray(turnData.iceServers) || !turnData.iceServers.length) {
+            console.error("TURN credential generation failed",turnResponse.status,turnData.errors||turnData.error||"Invalid response");
+            return respond({error:"TURN credentials could not be generated"},502);
           }
-          return respond({iceServers},200);
+          return respond({iceServers:turnData.iceServers},200);
         }
         if (op === "callCreate") {
           if (!validId(targetId) || targetId===claims.sub) return respond({error:"Invalid call target"},400);
