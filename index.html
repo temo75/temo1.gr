@@ -2856,7 +2856,7 @@ window.addEventListener('DOMContentLoaded',async()=>{
   const savedBridgeToken=localStorage.getItem(BRIDGE_SESSION_KEY)||'';
   let matched=null,sessionCheckUnavailable=false;
   if(savedBridgeToken){
-    try{const checked=await bridgeRequest('session',{},savedBridgeToken);matched=checked?.user||null;if(!matched)sessionCheckUnavailable=true;}
+    try{const checked=await Promise.race([bridgeRequest('session',{},savedBridgeToken),new Promise((_,reject)=>setTimeout(()=>reject(new Error('Session check timeout')),1200))]);matched=checked?.user||null;if(!matched)sessionCheckUnavailable=true;}
     catch(error){if(error?.status!==401)sessionCheckUnavailable=true;}
   }
   const savedSessionUsable=localStorage.getItem(AUTH_KEY)==='yes'&&!!savedUserId&&!!savedBridgeToken&&!!currentUser;
@@ -2867,7 +2867,7 @@ window.addEventListener('DOMContentLoaded',async()=>{
     try{if(window.AndroidReminder&&typeof window.AndroidReminder.setNotesEndpoint==='function'){window.AndroidReminder.setNotesEndpoint(FIREBASE_DB_URL+'/notes/'+firebaseUserKey(currentUserId)+'.json');}}catch(e){}
     localStorage.setItem(SESSION_USER_KEY,currentUser);
     localStorage.setItem(SESSION_USER_ID_KEY,currentUserId);
-    if(typeof window.loadNeonSettings==='function')await window.loadNeonSettings();
+    if(typeof window.loadNeonSettings==='function')window.loadNeonSettings().catch(e=>console.warn('Neon settings load failed:',e));
     $('loginScreen').classList.add('hidden');
     if($('bottomNav'))$('bottomNav').style.display='grid';
     jobs=loadUserJobs();loadAIMemory();updateUserUI();showTEMOPushWelcomePrompt();setupTEMOPushFirstGesture();render();
