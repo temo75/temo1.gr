@@ -3562,7 +3562,47 @@ function exportMyDataPdf(){
   th,td{border:1px solid #aaa;padding:7px;text-align:left;font-size:12px}
   th{background:#eee}
   @media print{body{padding:10px}.noPrint{display:none}}
-  </style></head><body>
+  </style>
+<!-- TEMO mobile bottom navigation/content separation fix -->
+<style id="temo-mobile-bottom-nav-clearance">
+@media (max-width:700px){
+  #bottomNav{
+    position:fixed!important;
+    left:0!important;
+    right:0!important;
+    bottom:0!important;
+    width:100%!important;
+    height:82px!important;
+    min-height:82px!important;
+    box-sizing:border-box!important;
+    background:#000!important;
+    opacity:1!important;
+    border:0!important;
+    border-radius:0!important;
+    box-shadow:none!important;
+    padding:5px 8px!important;
+    z-index:2147483647!important;
+  }
+  #mainPage,#settingsPage,#userManagementPage,#walletPage,#notesPage{
+    top:0!important;
+    bottom:82px!important;
+    height:calc(100dvh - 82px)!important;
+    max-height:calc(100dvh - 82px)!important;
+    padding:18px!important;
+    box-sizing:border-box!important;
+  }
+  body.temo-mobile-keyboard-nav-fixed #mainPage,
+  body.temo-mobile-keyboard-nav-fixed #settingsPage,
+  body.temo-mobile-keyboard-nav-fixed #userManagementPage,
+  body.temo-mobile-keyboard-nav-fixed #walletPage,
+  body.temo-mobile-keyboard-nav-fixed #notesPage{
+    bottom:0!important;
+    height:100dvh!important;
+    max-height:100dvh!important;
+  }
+}
+</style>
+</head><body>
   <h1>${esc(t.title)} — ${esc(dateText)}</h1>
   <h2>${esc(t.summary)}</h2>
   <div class="summary">
