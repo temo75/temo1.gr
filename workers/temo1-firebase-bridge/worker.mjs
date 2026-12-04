@@ -7,6 +7,10 @@ const encoder = new TextEncoder();
 let cachedServiceToken = "";
 let cachedServiceTokenUntil = 0;
 let cachedServiceIdentity = "";
+// Reuse a just-validated account briefly so every Messenger action does not
+// fetch the complete users table before doing its actual work.
+const activeUserValidationCache = new Map();
+const ACTIVE_USER_CACHE_TTL_MS = 5000;
 
 function cors(origin, allowedOrigin = DEFAULT_ALLOWED_ORIGIN) {
   const headers = {
@@ -67,6 +71,11 @@ async function verifySession(env, token) {
   } catch { return null; }
 }
 async function validateCurrentUser(env, claims) {
+  const now = Date.now();
+  const cacheKey = claims.sub + ":" + claims.credential;
+  const cached = activeUserValidationCache.get(cacheKey);
+  if (cached && cached.until > now) return cached.user;
+  if (cached) activeUserValidationCache.delete(cacheKey);
   const records = normalizedUsers(await firebaseRequest(env, "users", "GET"));
   const record = records.find(item => safeUser(item).id === claims.sub);
   if (!record) return null;
@@ -74,6 +83,11 @@ async function validateCurrentUser(env, claims) {
   if (!user.authorized || user.blocked || user.name !== claims.name || user.admin !== claims.admin) return null;
   const fingerprint = await credentialFingerprint(env, record.password);
   if (!constantTimeEqual(fingerprint, claims.credential)) return null;
+  activeUserValidationCache.set(cacheKey, {user, until: now + ACTIVE_USER_CACHE_TTL_MS});
+  if (activeUserValidationCache.size > 500) {
+    for (const [key, value] of activeUserValidationCache) if (value.until <= now) activeUserValidationCache.delete(key);
+    while (activeUserValidationCache.size > 500) activeUserValidationCache.delete(activeUserValidationCache.keys().next().value);
+  }
   return user;
 }
 function legacyUserId(name, password) {
