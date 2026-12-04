@@ -502,15 +502,35 @@ export default {
           if (item.status!=="ended") await firebaseRequest(env,path,"PATCH",{status:"ended",endedAt:Date.now(),endedBy:claims.sub});
           return respond({ok:true},200);
         }
+        if (op === "avatarUpload") {
+          const image = String(input.imageBase64 || "");
+          if (!/^data:image\\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/]+=*$/.test(image) || image.length > 700000) {
+            return respond({error:"ფოტოს ფორმატი ან ზომა არასწორია"},400);
+          }
+          const users = normalizedUsers(await firebaseRequest(env,"users","GET"));
+          const raw = users.find(x=>safeUser(x).id===claims.sub);
+          if (!raw) return respond({error:"მომხმარებელი ვერ მოიძებნა"},404);
+          const key = raw._firebaseKey || claims.sub;
+          await firebaseRequest(env,"users/"+key+"/avatarUrl","PUT",image);
+          return respond({ok:true,avatarUrl:image},200);
+        }
+        if (op === "avatarDelete") {
+          const users = normalizedUsers(await firebaseRequest(env,"users","GET"));
+          const raw = users.find(x=>safeUser(x).id===claims.sub);
+          if (!raw) return respond({error:"მომხმარებელი ვერ მოიძებნა"},404);
+          const key = raw._firebaseKey || claims.sub;
+          await firebaseRequest(env,"users/"+key+"/avatarUrl","DELETE");
+          return respond({ok:true},200);
+        }
         if (op === "users") {
           const users=normalizedUsers(await firebaseRequest(env,"users","GET"));
           const blocked=await firebaseRequest(env,"messenger/blocks/"+firebaseUserKey(claims.sub),"GET")||{};
-          return respond(users.map(safeUser).filter(u=>u.id!==claims.sub&&u.authorized&&!u.blocked&&!u.admin&&blocked[firebaseUserKey(u.id)]!==true).map(u=>({id:u.id,name:u.name})),200);
+          return respond(users.map(raw=>({raw,user:safeUser(raw)})).filter(({user:u})=>u.id!==claims.sub&&u.authorized&&!u.blocked&&!u.admin&&blocked[firebaseUserKey(u.id)]!==true).map(({raw,user:u})=>({id:u.id,name:u.name,avatarUrl:String(raw.avatarUrl||"")})),200);
         }
         if (op === "contacts") {
           const data=await firebaseRequest(env,"messenger/friends/"+firebaseUserKey(claims.sub),"GET")||{};
           const users=normalizedUsers(await firebaseRequest(env,"users","GET"));
-          return respond(Object.keys(data).filter(id=>data[id]===true).map(id=>{const u=users.find(x=>safeUser(x).id===id);return u?{id,name:safeUser(u).name}:null}).filter(Boolean),200);
+          return respond(Object.keys(data).filter(id=>data[id]===true).map(id=>{const raw=users.find(x=>safeUser(x).id===id);return raw?{id,name:safeUser(raw).name,avatarUrl:String(raw.avatarUrl||"")}:null}).filter(Boolean),200);
         }
         if (op === "requests") {
           const data=await firebaseRequest(env,"messenger/requests/"+firebaseUserKey(claims.sub),"GET")||{};
