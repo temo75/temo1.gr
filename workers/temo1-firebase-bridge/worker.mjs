@@ -525,7 +525,7 @@ export default {
         if (op === "users") {
           const users=normalizedUsers(await firebaseRequest(env,"users","GET"));
           const blocked=await firebaseRequest(env,"messenger/blocks/"+firebaseUserKey(claims.sub),"GET")||{};
-          return respond(users.map(raw=>({raw,user:safeUser(raw)})).filter(({user:u})=>u.id!==claims.sub&&u.authorized&&!u.blocked&&!u.admin&&blocked[firebaseUserKey(u.id)]!==true).map(({raw,user:u})=>({id:u.id,name:u.name,avatarUrl:String(raw.avatarUrl||"")})),200);
+          return respond(users.map(raw=>({raw,user:safeUser(raw)})).filter(({user:u})=>u.id!==claims.sub&&u.authorized&&!u.blocked&&blocked[firebaseUserKey(u.id)]!==true).map(({raw,user:u})=>({id:u.id,name:u.name,avatarUrl:String(raw.avatarUrl||"")})),200);
         }
         if (op === "contacts") {
           const data=await firebaseRequest(env,"messenger/friends/"+firebaseUserKey(claims.sub),"GET")||{};
