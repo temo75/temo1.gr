@@ -424,11 +424,15 @@ export default {
         }
         if (op === "callCreate") {
           if (!validId(targetId) || targetId===claims.sub) return respond({error:"Invalid call target"},400);
-          const friend = await firebaseRequest(env,"messenger/friends/"+firebaseUserKey(claims.sub)+"/"+firebaseUserKey(targetId),"GET");
+          const [friend,blockedCaller,blockedTarget,storedUsers] = await Promise.all([
+            firebaseRequest(env,"messenger/friends/"+firebaseUserKey(claims.sub)+"/"+firebaseUserKey(targetId),"GET"),
+            blockedBy(claims.sub,targetId),
+            blockedBy(targetId,claims.sub),
+            firebaseRequest(env,"users","GET")
+          ]);
           if (friend !== true) return respond({error:"ვიდეოზარი მხოლოდ მიღებულ კონტაქტთან შეიძლება"},403);
-          if (await blockedBy(claims.sub,targetId) || await blockedBy(targetId,claims.sub)) return respond({error:"მომხმარებელი დაბლოკილია"},403);
-          const users = normalizedUsers(await firebaseRequest(env,"users","GET"));
-          const target = users.map(safeUser).find(u=>u.id===targetId);
+          if (blockedCaller || blockedTarget) return respond({error:"მომხმარებელი დაბლოკილია"},403);
+          const target = normalizedUsers(storedUsers).map(safeUser).find(u=>u.id===targetId);
           if (!target || !target.authorized || target.blocked) return respond({error:"მომხმარებელი მიუწვდომელია"},404);
           const id = crypto.randomUUID().replace(/-/g,"");
           const callData = {id,callerId:claims.sub,callerName:claims.name,targetId,createdAt:Date.now(),status:"ringing",candidates:{caller:{},callee:{}}};
