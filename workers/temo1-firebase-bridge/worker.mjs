@@ -415,6 +415,75 @@ export default {
           }
           return respond({error:"Invalid presence request"},400);
         }
+        if (op === "turnCredentials") {
+          const iceServers = [{urls:["stun:stun.l.google.com:19302","stun:stun1.l.google.com:19302"]}];
+          if (env.TURN_URL && env.TURN_USERNAME && env.TURN_CREDENTIAL) {
+            iceServers.push({urls:String(env.TURN_URL).split(",").map(x=>x.trim()).filter(Boolean),username:String(env.TURN_USERNAME),credential:String(env.TURN_CREDENTIAL)});
+          }
+          return respond({iceServers},200);
+        }
+        if (op === "callCreate") {
+          if (!validId(targetId) || targetId===claims.sub) return respond({error:"Invalid call target"},400);
+          const friend = await firebaseRequest(env,"messenger/friends/"+firebaseUserKey(claims.sub)+"/"+firebaseUserKey(targetId),"GET");
+          if (friend !== true) return respond({error:"ვიდეოზარი მხოლოდ მიღებულ კონტაქტთან შეიძლება"},403);
+          if (await blockedBy(claims.sub,targetId) || await blockedBy(targetId,claims.sub)) return respond({error:"მომხმარებელი დაბლოკილია"},403);
+          const users = normalizedUsers(await firebaseRequest(env,"users","GET"));
+          const target = users.map(safeUser).find(u=>u.id===targetId);
+          if (!target || !target.authorized || target.blocked) return respond({error:"მომხმარებელი მიუწვდომელია"},404);
+          const id = crypto.randomUUID().replace(/-/g,"");
+          const callData = {id,callerId:claims.sub,callerName:claims.name,targetId,createdAt:Date.now(),status:"ringing",candidates:{caller:{},callee:{}}};
+          await firebaseRequest(env,"messenger/calls/"+id,"PUT",callData);
+          return respond(callData,201);
+        }
+        if (op === "callIncoming") {
+          const all = await firebaseRequest(env,"messenger/calls","GET") || {};
+          const now = Date.now();
+          const calls = Object.values(all).filter(c=>c && c.targetId===claims.sub && c.status==="ringing" && now-Number(c.createdAt||0)<90000);
+          calls.sort((a,b)=>Number(b.createdAt||0)-Number(a.createdAt||0));
+          return respond(calls.slice(0,5),200);
+        }
+        if (op === "callGet") {
+          const callId = String(input.callId||"");
+          if (!validId(callId)) return respond({error:"Invalid call"},400);
+          const item = await firebaseRequest(env,"messenger/calls/"+callId,"GET");
+          if (!item || (item.callerId!==claims.sub && item.targetId!==claims.sub)) return respond({error:"Call not found"},404);
+          if (item.status==="ringing" && Date.now()-Number(item.createdAt||0)>90000) {
+            await firebaseRequest(env,"messenger/calls/"+callId,"PATCH",{status:"ended",endedAt:Date.now()});
+            item.status="ended";
+          }
+          return respond(item,200);
+        }
+        if (op === "callSet") {
+          const callId = String(input.callId||"");
+          const field = String(input.field||"");
+          if (!validId(callId) || !["offer","answer","candidate"].includes(field)) return respond({error:"Invalid call update"},400);
+          const path = "messenger/calls/"+callId;
+          const item = await firebaseRequest(env,path,"GET");
+          if (!item || (item.callerId!==claims.sub && item.targetId!==claims.sub) || item.status!=="ringing") return respond({error:"Call is no longer active"},404);
+          const side = item.callerId===claims.sub ? "caller" : "callee";
+          if (field==="offer" && side!=="caller") return respond({error:"Only caller can send offer"},403);
+          if (field==="answer" && side!=="callee") return respond({error:"Only recipient can send answer"},403);
+          if (field==="candidate") {
+            const candidate = input.value;
+            if (!candidate || typeof candidate!=="object" || JSON.stringify(candidate).length>4096) return respond({error:"Invalid ICE candidate"},400);
+            const candidateId=crypto.randomUUID().replace(/-/g,"");
+            await firebaseRequest(env,path+"/candidates/"+side+"/"+candidateId,"PUT",candidate);
+          } else {
+            const value=input.value;
+            if (!value || typeof value!=="object" || JSON.stringify(value).length>16000) return respond({error:"Invalid session description"},400);
+            await firebaseRequest(env,path+"/"+field,"PUT",value);
+          }
+          return respond({ok:true},200);
+        }
+        if (op === "callEnd") {
+          const callId = String(input.callId||"");
+          if (!validId(callId)) return respond({error:"Invalid call"},400);
+          const path="messenger/calls/"+callId;
+          const item=await firebaseRequest(env,path,"GET");
+          if (!item || (item.callerId!==claims.sub && item.targetId!==claims.sub)) return respond({error:"Call not found"},404);
+          if (item.status!=="ended") await firebaseRequest(env,path,"PATCH",{status:"ended",endedAt:Date.now(),endedBy:claims.sub});
+          return respond({ok:true},200);
+        }
         if (op === "users") {
           const users=normalizedUsers(await firebaseRequest(env,"users","GET"));
           const blocked=await firebaseRequest(env,"messenger/blocks/"+firebaseUserKey(claims.sub),"GET")||{};
