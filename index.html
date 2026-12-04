@@ -9535,3 +9535,40 @@ body>#dailyBottomControls .dailyArchiveToggle[aria-pressed="true"]{
 html,body{overscroll-behavior-y:auto!important;}
 #mainPage,#settingsPage,#userManagementPage,#walletPage,#notesPage{overscroll-behavior-y:auto!important;}
 </style>
+
+
+<!-- TEMO ANDROID: keep web navigation above Android system navigation area -->
+<style id="temo-android-system-nav-clearance-v2">
+@media (max-width:700px){
+  html body.temo-android-app #bottomNav{
+    position:fixed!important;
+    left:0!important;
+    right:0!important;
+    bottom:76px!important;
+    height:64px!important;
+    min-height:64px!important;
+    padding:2px 7px!important;
+    margin:0!important;
+    background:#000!important;
+    background-color:#000!important;
+    opacity:1!important;
+    backdrop-filter:none!important;
+    -webkit-backdrop-filter:none!important;
+    border:0!important;
+    border-radius:0!important;
+    box-shadow:none!important;
+    z-index:2147483647!important;
+  }
+  html body.temo-android-app #mainPage,
+  html body.temo-android-app #settingsPage,
+  html body.temo-android-app #userManagementPage,
+  html body.temo-android-app #walletPage,
+  html body.temo-android-app #expensesPage,
+  html body.temo-android-app #notesPage{
+    bottom:150px!important;
+    height:calc(100dvh - 150px)!important;
+    max-height:calc(100dvh - 150px)!important;
+    padding-bottom:18px!important;
+  }
+}
+</style>
