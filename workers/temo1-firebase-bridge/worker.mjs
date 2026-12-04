@@ -504,7 +504,7 @@ export default {
         }
         if (op === "avatarUpload") {
           const image = String(input.imageBase64 || "");
-          if (!/^data:image\\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/]+=*$/.test(image) || image.length > 700000) {
+          if (!/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/]+=*$/.test(image) || image.length > 700000) {
             return respond({error:"ფოტოს ფორმატი ან ზომა არასწორია"},400);
           }
           const users = normalizedUsers(await firebaseRequest(env,"users","GET"));
