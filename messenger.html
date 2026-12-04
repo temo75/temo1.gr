@@ -1220,7 +1220,7 @@ async function refreshMessengerPresence(){
   document.querySelectorAll('[data-video-call],[data-chat]').forEach(b=>{const id=String(b.dataset.videoCall||b.dataset.chat||''),online=onlineIds.has(id);b.classList.toggle('online',online)});
  }catch(e){console.warn('Messenger presence refresh:',e)}
 }
-async function setMyPresence(online){if(!uid||!getToken())return;try{if(online)await call('presence',{mode:'beat'})}catch(e){}}
+async function setMyPresence(online){if(!uid||!getToken())return;try{await call('presence',online?{mode:'beat'}:{online:false})}catch(e){}}
 setMyPresence(true);
 setInterval(()=>{if(!document.hidden)setMyPresence(true)},15000);
 document.addEventListener('visibilitychange',()=>setMyPresence(!document.hidden));
