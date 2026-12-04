@@ -389,6 +389,32 @@ export default {
         return value === true;
       };
       try {
+        if (op === "presence") {
+          const presencePath = "messenger/presence";
+          if (input.mode === "beat" || input.online === true) {
+            await firebaseRequest(env, presencePath + "/" + firebaseUserKey(claims.sub), "PUT", true);
+            return respond({ok:true},200);
+          }
+          if (input.online === false) {
+            await firebaseRequest(env, presencePath + "/" + firebaseUserKey(claims.sub), "PUT", false);
+            return respond({ok:true},200);
+          }
+          if (input.mode === "list") {
+            const [storedPresence, storedUsers] = await Promise.all([
+              firebaseRequest(env, presencePath, "GET"),
+              firebaseRequest(env, "users", "GET")
+            ]);
+            const presence = storedPresence && typeof storedPresence === "object" ? storedPresence : {};
+            const users = normalizedUsers(storedUsers);
+            const online = {};
+            for (const raw of users) {
+              const user = safeUser(raw);
+              if (user.id && presence[firebaseUserKey(user.id)] === true) online[user.id] = true;
+            }
+            return respond(online,200);
+          }
+          return respond({error:"Invalid presence request"},400);
+        }
         if (op === "users") {
           const users=normalizedUsers(await firebaseRequest(env,"users","GET"));
           const blocked=await firebaseRequest(env,"messenger/blocks/"+firebaseUserKey(claims.sub),"GET")||{};
