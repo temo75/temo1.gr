@@ -927,13 +927,26 @@ function endLocalVideoDrag(e){
 }
 localVideo.addEventListener('pointerup',endLocalVideoDrag);
 localVideo.addEventListener('pointercancel',endLocalVideoDrag);
+let iceCandidateQueue=Promise.resolve();
+function waitForIceGathering(peer,timeout=12000){
+ if(peer.iceGatheringState==='complete')return iceCandidateQueue;
+ return new Promise(resolve=>{
+  let done=false;
+  const finish=()=>{if(done)return;done=true;clearTimeout(timer);peer.removeEventListener('icegatheringstatechange',check);resolve()};
+  const check=()=>{if(peer.iceGatheringState==='complete')finish()};
+  const timer=setTimeout(finish,timeout);
+  peer.addEventListener('icegatheringstatechange',check);
+  check();
+ }).then(()=>iceCandidateQueue);
+}
 async function makePeer(){
  const turnConfig=await call('turnCredentials');
  if(!Array.isArray(turnConfig?.iceServers)||!turnConfig.iceServers.length)throw new Error('TURN სერვერი ვერ ჩაიტვირთა');
  pc=new RTCPeerConnection({iceServers:turnConfig.iceServers});
  localStream.getTracks().forEach(t=>pc.addTrack(t,localStream));
  pc.ontrack=e=>{if(e.streams&&e.streams[0])remoteVideo.srcObject=e.streams[0];else{if(!remoteVideo.srcObject)remoteVideo.srcObject=new MediaStream();remoteVideo.srcObject.addTrack(e.track)}remoteVideo.play().catch(()=>{});showStatus('მეორე მხარის ვიდეო მიღებულია')};
- pc.onicecandidate=e=>{if(e.candidate&&activeCall)call('callSet',{callId:activeCall.id,field:'candidate',value:e.candidate.toJSON()}).catch(()=>{})};
+ iceCandidateQueue=Promise.resolve();
+  pc.onicecandidate=e=>{if(e.candidate&&activeCall)iceCandidateQueue=iceCandidateQueue.then(()=>call('callSet',{callId:activeCall.id,field:'candidate',value:e.candidate.toJSON()})).catch(err=>console.warn('ICE candidate send:',err))};
  pc.oniceconnectionstatechange=()=>{if(pc){const state=pc.iceConnectionState;console.log('ICE state:',state);if(['failed','disconnected'].includes(state))showStatus('ვიდეოკავშირის პრობლემა: '+state);else if($('status').textContent.startsWith('ICE:'))showStatus('')}};
  pc.onconnectionstatechange=()=>{if(pc){console.log('Peer state:',pc.connectionState);if(['failed','disconnected'].includes(pc.connectionState))showStatus('ვიდეოკავშირის პრობლემა: '+pc.connectionState)}};
 }
@@ -966,6 +979,8 @@ function stopVideo(end=true){
 }
 async function sendOffer(){
  await makePeer();const offer=await pc.createOffer();await pc.setLocalDescription(offer);
+ await waitForIceGathering(pc);
+ if(!pc.localDescription?.sdp)throw new Error('ICE მონაცემები ვერ მომზადდა');
  await call('callSet',{callId:activeCall.id,field:'offer',value:pc.localDescription.toJSON()});
 }
 async function acceptVideo(){
@@ -986,6 +1001,8 @@ async function acceptVideo(){
   await startMedia();await makePeer();
   await pc.setRemoteDescription(activeCall.offer);remoteReady=true;
   const answer=await pc.createAnswer();await pc.setLocalDescription(answer);
+  await waitForIceGathering(pc);
+  if(!pc.localDescription?.sdp)throw new Error('ICE მონაცემები ვერ მომზადდა');
   await call('callSet',{callId:activeCall.id,field:'answer',value:pc.localDescription.toJSON()});
   callSide='callee';setVideoAction('hangup');showVideo('ვიდეოზარი — '+(activeCall.callerName||'მომხმარებელი'));
   startCallPolling();
@@ -1027,8 +1044,10 @@ async function syncCandidates(data,side){
 }
 function startCallPolling(){
  if(callPoll)clearInterval(callPoll);
+ let callPollBusy=false;
  callPoll=setInterval(async()=>{
-  if(!activeCall)return;
+  if(!activeCall||callPollBusy)return;
+  callPollBusy=true;
   try{
    const c=await call('callGet',{callId:activeCall.id});
    if(c.status==='ended'){showStatus('ზარი დასრულდა');setTimeout(()=>{if($('status').textContent==='ზარი დასრულდა')showStatus('')},1500);await stopVideo(false);return}
@@ -1036,6 +1055,7 @@ function startCallPolling(){
    if(callSide==='caller'&&c.answer){if(!callAnsweredAt)callAnsweredAt=Date.now();if(callPushTimer)clearInterval(callPushTimer);callPushTimer=null;stopRingtone();if(callTimeout){clearTimeout(callTimeout);callTimeout=null}if(!remoteReady){await pc.setRemoteDescription(c.answer);remoteReady=true}}
    await syncCandidates(c,callSide==='caller'?'callee':'caller');
   }catch(e){console.warn('Call sync',e)}
+  finally{callPollBusy=false}
  },900);
 }
 async function checkIncoming(){
