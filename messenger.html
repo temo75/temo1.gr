@@ -1228,6 +1228,13 @@ window.addEventListener('pagehide',()=>{if(uid&&getToken())fetch(API,{method:'PO
 window.addEventListener('focus',()=>{const latest=getToken();if(latest&&latest!==validatedToken)init()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){const latest=getToken();if(latest&&latest!==validatedToken)init()}});
 setInterval(()=>refreshMessengerPresence().catch(()=>{}),15000);
+let peopleAutoRefreshBusy=false;
+setInterval(async()=>{
+ if(document.hidden||peopleAutoRefreshBusy||!getToken())return;
+ peopleAutoRefreshBusy=true;
+ try{await loadPeople()}catch(e){console.warn('Messenger live list refresh:',e)}
+ finally{peopleAutoRefreshBusy=false}
+},5000);
 })();
 </script>
 
