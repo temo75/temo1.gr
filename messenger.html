@@ -988,7 +988,7 @@ async function sendOffer(){
  const offer=await peer.createOffer();
  if(pc!==peer||!activeCall||activeCall.id!==callId)throw new Error('ზარი შეწყდა');
  await peer.setLocalDescription(offer);
- await waitForIceGathering(peer);
+ // Send SDP immediately; ICE candidates are already exchanged incrementally.
  if(pc!==peer||!activeCall||activeCall.id!==callId)throw new Error('ზარი შეწყდა');
  if(!peer.localDescription?.sdp)throw new Error('ICE მონაცემები ვერ მომზადდა');
  await call('callSet',{callId,field:'offer',value:peer.localDescription.toJSON()});
@@ -1016,7 +1016,7 @@ async function acceptVideo(){
   const answer=await peer.createAnswer();
   if(pc!==peer||!activeCall||activeCall.id!==callId)throw new Error('ზარი შეწყდა');
   await peer.setLocalDescription(answer);
-  await waitForIceGathering(peer);
+  // Do not wait for full ICE gathering; candidates are sent through callSet.
   if(pc!==peer||!activeCall||activeCall.id!==callId)throw new Error('ზარი შეწყდა');
   if(!peer.localDescription?.sdp)throw new Error('ICE მონაცემები ვერ მომზადდა');
   await call('callSet',{callId,field:'answer',value:peer.localDescription.toJSON()});
