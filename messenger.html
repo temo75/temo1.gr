@@ -1080,7 +1080,7 @@ async function checkIncoming(){
   const calls=Array.isArray(response)?response:Array.isArray(response?.calls)?response.calls:Array.isArray(response?.incomingCalls)?response.incomingCalls:Array.isArray(response?.data?.calls)?response.data.calls:response?.call?[response.call]:[];
   if(calls.length){
    activeCall=calls[0];callSide='callee';showVideo('შემომავალი ზარი: '+(activeCall.callerName||activeCall.fromName||'მომხმარებელი'));
-    setVideoAction('answer');stopRingtone();startCallPolling();
+    setVideoAction('answer');startRingtone();startCallPolling();
   }
  }catch(e){console.warn('Incoming call check:',e)}
  finally{incomingCheckBusy=false}
