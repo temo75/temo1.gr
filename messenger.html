@@ -723,6 +723,13 @@ async function loadPeople(){
  // Keep the last known state while refreshing user details; never flash everyone offline.
  people=people.map(u=>({...u,online:previousOnline.get(String(u.id))===true}));
  contacts=contacts.map(u=>({...u,online:previousOnline.get(String(u.id))===true}));
+ // Rank contacts by retained direct-chat activity (text, photo, voice and call records).
+ const activity=await Promise.all(contacts.map(async u=>{
+  try{const messages=await call('directMessages',{targetId:u.id});return [String(u.id),Array.isArray(messages)?messages.length:0]}
+  catch(e){console.warn('Contact activity:',u.id,e);return [String(u.id),0]}
+ }));
+ const activityCount=new Map(activity);
+ contacts.sort((a,b)=>(activityCount.get(String(b.id))||0)-(activityCount.get(String(a.id))||0));
  $('contacts').innerHTML=contacts.length?contacts.map(personRow).join(''):'<div class="muted">კონტაქტები ჯერ არ არის</div>';
  $('allUsers').innerHTML='<div class="muted">რეგისტრირებული მომხმარებლები</div>'+people.filter(u=>!contacts.some(c=>String(c.id)===String(u.id))).map(personRow).join('');
  $('incomingRequests').innerHTML=requests.length?'<b>მეგობრობის მოთხოვნები</b>'+requests.map(r=>{const sender=people.find(u=>String(u.id)===String(r.from));const avatar=String(sender?.avatarUrl||r.avatarUrl||r.photoURL||r.photoUrl||r.avatar||'');const icon=avatar?'<img class="requestAvatar" src="'+esc(avatar)+'" alt="">':'<svg class="requestAvatar requestAvatarFallback" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7.5" r="4.2"/><path d="M3.5 21c.5-4.5 3.8-7 8.5-7s8.5 2.5 8.5 7"/></svg>';return '<div class="requestRow"><span class="requestPerson">'+icon+'<span>'+esc(r.name)+'</span></span><span class="personActions"><button data-accept="'+esc(r.from)+'">მიღება</button><button class="danger" data-reject="'+esc(r.from)+'">უარყოფა</button></span></div>'}).join(''):'';
