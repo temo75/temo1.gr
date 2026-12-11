@@ -1256,7 +1256,7 @@ async function refreshMessengerPresence(){
 }
 async function setMyPresence(online){if(!uid||!getToken())return;try{await call('presence',online?{mode:'beat'}:{online:false})}catch(e){}}
 setMyPresence(true);
-setInterval(()=>{if(!document.hidden)setMyPresence(true)},15000);
+setInterval(()=>{if(!document.hidden)setMyPresence(true)},10000);
 document.addEventListener('visibilitychange',()=>setMyPresence(!document.hidden));
 window.addEventListener('pagehide',()=>{if(uid&&getToken())fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'messenger',op:'presence',online:false,sessionToken:getToken()}),keepalive:true}).catch(()=>{})});
 window.addEventListener('focus',()=>{const latest=getToken();if(latest&&latest!==validatedToken)init()});
