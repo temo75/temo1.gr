@@ -138,19 +138,45 @@ async function firebaseIdToken(env) {
   return cachedServiceToken;
 }
 async function firebaseRequest(env, path, method, data) {
-  const idToken = await firebaseIdToken(env);
+  let idToken = await firebaseIdToken(env);
   const dbBase = String(env.FIREBASE_DB_URL || DEFAULT_FIREBASE_DB).replace(/\/+$/, "");
   const dbPath = path.split("/").map(encodeURIComponent).join("/");
   const url = new URL(dbBase + "/" + dbPath + ".json");
-  url.searchParams.set("auth", idToken);
   if (env.FIREBASE_DB_NAMESPACE) url.searchParams.set("ns", String(env.FIREBASE_DB_NAMESPACE));
-  const response = await fetch(url, {
-    method, headers: { "Content-Type": "application/json" },
-    ...(["PUT", "PATCH"].includes(method) ? { body: JSON.stringify(data) } : {}),
-    signal: AbortSignal.timeout(10_000)
-  });
+
+  const send = () => {
+    url.searchParams.set("auth", idToken);
+    return fetch(url, {
+      method, headers: { "Content-Type": "application/json" },
+      ...(["PUT", "PATCH"].includes(method) ? { body: JSON.stringify(data) } : {}),
+      signal: AbortSignal.timeout(20_000)
+    });
+  };
+
+  let response = await send();
+  // Refresh an expired Firebase service token once instead of failing every
+  // Messenger request until the cached token naturally expires.
+  if (response.status === 401) {
+    cachedServiceToken = "";
+    cachedServiceTokenUntil = 0;
+    idToken = await firebaseIdToken(env);
+    response = await send();
+  }
+
+  // Retry only safe reads after temporary Firebase overload responses.
+  if (method === "GET" && [429, 500, 502, 503, 504].includes(response.status)) {
+    await new Promise(resolve => setTimeout(resolve, 250));
+    response = await send();
+  }
+
   const text = await response.text();
-  if (!response.ok) throw new Error("database_request_failed");
+  if (!response.ok) {
+    console.error("Firebase DB request failed", {
+      status: response.status, method, path,
+      response: text.slice(0, 300)
+    });
+    throw new Error("database_request_failed");
+  }
   if (!text) return null;
   try { return JSON.parse(text); } catch { throw new Error("database_response_invalid"); }
 }
