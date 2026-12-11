@@ -978,10 +978,17 @@ function stopVideo(end=true){
  Promise.allSettled(backgroundTasks).then(()=>startIncomingPolling());
 }
 async function sendOffer(){
- await makePeer();const offer=await pc.createOffer();await pc.setLocalDescription(offer);
- await waitForIceGathering(pc);
- if(!pc.localDescription?.sdp)throw new Error('ICE მონაცემები ვერ მომზადდა');
- await call('callSet',{callId:activeCall.id,field:'offer',value:pc.localDescription.toJSON()});
+ await makePeer();
+ const peer=pc;
+ if(!peer||!activeCall)throw new Error('ვიდეოკავშირის ობიექტი არ არსებობს');
+ const callId=activeCall.id;
+ const offer=await peer.createOffer();
+ if(pc!==peer||!activeCall||activeCall.id!==callId)throw new Error('ზარი შეწყდა');
+ await peer.setLocalDescription(offer);
+ await waitForIceGathering(peer);
+ if(pc!==peer||!activeCall||activeCall.id!==callId)throw new Error('ზარი შეწყდა');
+ if(!peer.localDescription?.sdp)throw new Error('ICE მონაცემები ვერ მომზადდა');
+ await call('callSet',{callId,field:'offer',value:peer.localDescription.toJSON()});
 }
 async function acceptVideo(){
  if(!activeCall)return;
@@ -999,11 +1006,17 @@ async function acceptVideo(){
   }
   if(!activeCall.offer)throw new Error('ზარის კავშირი ვერ დამყარდა. სცადეთ ხელახლა.');
   await startMedia();await makePeer();
-  await pc.setRemoteDescription(activeCall.offer);remoteReady=true;
-  const answer=await pc.createAnswer();await pc.setLocalDescription(answer);
-  await waitForIceGathering(pc);
-  if(!pc.localDescription?.sdp)throw new Error('ICE მონაცემები ვერ მომზადდა');
-  await call('callSet',{callId:activeCall.id,field:'answer',value:pc.localDescription.toJSON()});
+  const peer=pc;
+  if(!peer||!activeCall||activeCall.id!==callId)throw new Error('ვიდეოკავშირის ობიექტი არ არსებობს');
+  await peer.setRemoteDescription(activeCall.offer);remoteReady=true;
+  const answer=await peer.createAnswer();
+  if(pc!==peer||!activeCall||activeCall.id!==callId)throw new Error('ზარი შეწყდა');
+  await peer.setLocalDescription(answer);
+  await waitForIceGathering(peer);
+  if(pc!==peer||!activeCall||activeCall.id!==callId)throw new Error('ზარი შეწყდა');
+  if(!peer.localDescription?.sdp)throw new Error('ICE მონაცემები ვერ მომზადდა');
+  await call('callSet',{callId,field:'answer',value:peer.localDescription.toJSON()});
+  if(pc!==peer||!activeCall||activeCall.id!==callId)throw new Error('ზარი შეწყდა');
   callSide='callee';setVideoAction('hangup');showVideo('ვიდეოზარი — '+(activeCall.callerName||'მომხმარებელი'));
   startCallPolling();
  }catch(e){showStatus(e.message||'ზარზე პასუხი ვერ მოხერხდა');await stopVideo()}
