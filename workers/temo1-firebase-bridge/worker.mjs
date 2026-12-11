@@ -451,7 +451,7 @@ export default {
             for (const raw of users) {
               const user = safeUser(raw);
               const lastBeat = user.id ? Number(presence[firebaseUserKey(user.id)]) : 0;
-              if (user.id && Number.isFinite(lastBeat) && lastBeat > 0 && now - lastBeat < 10000) online[user.id] = true;
+              if (user.id && Number.isFinite(lastBeat) && lastBeat > 0 && now - lastBeat < 45000) online[user.id] = true;
             }
             return respond(online,200);
           }
@@ -694,6 +694,7 @@ export default {
         }
         return respond({error:"Unknown messenger operation"},400);
       } catch (error) {
+        console.error("Messenger operation failed", { op, error: String(error?.message || error) });
         return respond({error:"Messenger database request failed"},502);
       }
     }
