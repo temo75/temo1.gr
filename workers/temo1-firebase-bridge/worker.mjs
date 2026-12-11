@@ -599,12 +599,22 @@ export default {
           await firebaseRequest(env,"messenger/friends/"+firebaseUserKey(targetId)+"/"+firebaseUserKey(claims.sub),"DELETE");
           return respond({ok:true},200);
         }
-        if (["directMessages","sendDirect","editDirect","deleteDirect","markDirectDelivered","markDirectRead"].includes(op)) {
+        if (["directMessages","sendDirect","editDirect","deleteDirect","markDirectDelivered","markDirectRead","typingSet","typingGet"].includes(op)) {
           if(!validId(targetId)||targetId===claims.sub)return respond({error:"Invalid user"},400);
           const friend=await firebaseRequest(env,"messenger/friends/"+firebaseUserKey(claims.sub)+"/"+firebaseUserKey(targetId),"GET");
           if(friend!==true)return respond({error:"კონტაქტი ჯერ არ არის მიღებული"},403);
           const thread=[claims.sub,targetId].sort().map(firebaseUserKey).join("_");
           const path="messenger/directMessages/"+thread;
+          if(op==="typingSet"){
+            const typingPath=path+"/typing/"+firebaseUserKey(claims.sub);
+            const active=input.active===true;
+            await firebaseRequest(env,typingPath,active?"PUT":"DELETE",active?{active:true,updatedAt:Date.now(),expiresAt:Date.now()+5000}:undefined);
+            return respond({ok:true},200);
+          }
+          if(op==="typingGet"){
+            const typing=await firebaseRequest(env,path+"/typing/"+firebaseUserKey(claims.sub),"GET");
+            return respond({typing:!!(typing&&typing.active===true&&Number(typing.expiresAt)>Date.now())},200);
+          }
           if(op==="editDirect"||op==="deleteDirect"){
             const messageId=String(input.messageId||"");
             if(!/^[A-Za-z0-9_-]{1,128}$/.test(messageId))return respond({error:"Invalid message"},400);
