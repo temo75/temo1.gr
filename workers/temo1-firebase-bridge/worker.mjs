@@ -599,7 +599,7 @@ export default {
           await firebaseRequest(env,"messenger/friends/"+firebaseUserKey(targetId)+"/"+firebaseUserKey(claims.sub),"DELETE");
           return respond({ok:true},200);
         }
-        if (["directMessages","sendDirect","editDirect","deleteDirect","markDirectRead"].includes(op)) {
+        if (["directMessages","sendDirect","editDirect","deleteDirect","markDirectDelivered","markDirectRead"].includes(op)) {
           if(!validId(targetId)||targetId===claims.sub)return respond({error:"Invalid user"},400);
           const friend=await firebaseRequest(env,"messenger/friends/"+firebaseUserKey(claims.sub)+"/"+firebaseUserKey(targetId),"GET");
           if(friend!==true)return respond({error:"კონტაქტი ჯერ არ არის მიღებული"},403);
@@ -615,6 +615,17 @@ export default {
             if(!edited)return respond({error:"ტექსტი ცარიელია"},400);
             await firebaseRequest(env,path+"/"+messageId,"PATCH",{text:edited,editedAt:Date.now()});
             return respond({ok:true},200);
+          }
+          if(op==="markDirectDelivered"){
+            const stored=await firebaseRequest(env,path,"GET")||{};
+            const list=Array.isArray(stored)?stored:Object.entries(stored).map(([id,item])=>({...item,id:item?.id||id}));
+            const pending=list.filter(m=>m&&m.userId===targetId&&!m.deliveredAt&&m.id);
+            const deliveredAt=Date.now();
+            for(const message of pending){
+              if(!/^[A-Za-z0-9_-]{1,128}$/.test(String(message.id)))continue;
+              await firebaseRequest(env,path+"/"+message.id,"PATCH",{deliveredAt});
+            }
+            return respond({ok:true,deliveredAt,count:pending.length},200);
           }
           if(op==="markDirectRead"){
             const stored=await firebaseRequest(env,path,"GET")||{};
