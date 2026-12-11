@@ -599,7 +599,7 @@ export default {
           await firebaseRequest(env,"messenger/friends/"+firebaseUserKey(targetId)+"/"+firebaseUserKey(claims.sub),"DELETE");
           return respond({ok:true},200);
         }
-        if (["directMessages","sendDirect","editDirect","deleteDirect"].includes(op)) {
+        if (["directMessages","sendDirect","editDirect","deleteDirect","markDirectRead"].includes(op)) {
           if(!validId(targetId)||targetId===claims.sub)return respond({error:"Invalid user"},400);
           const friend=await firebaseRequest(env,"messenger/friends/"+firebaseUserKey(claims.sub)+"/"+firebaseUserKey(targetId),"GET");
           if(friend!==true)return respond({error:"კონტაქტი ჯერ არ არის მიღებული"},403);
@@ -615,6 +615,17 @@ export default {
             if(!edited)return respond({error:"ტექსტი ცარიელია"},400);
             await firebaseRequest(env,path+"/"+messageId,"PATCH",{text:edited,editedAt:Date.now()});
             return respond({ok:true},200);
+          }
+          if(op==="markDirectRead"){
+            const stored=await firebaseRequest(env,path,"GET")||{};
+            const list=Array.isArray(stored)?stored:Object.entries(stored).map(([id,item])=>({...item,id:item?.id||id}));
+            const unread=list.filter(m=>m&&m.userId===targetId&&!m.readAt&&m.id);
+            const readAt=Date.now();
+            for(const message of unread){
+              if(!/^[A-Za-z0-9_-]{1,128}$/.test(String(message.id)))continue;
+              await firebaseRequest(env,path+"/"+message.id,"PATCH",{readAt});
+            }
+            return respond({ok:true,readAt,count:unread.length},200);
           }
           if(op==="directMessages"){
             const stored=await firebaseRequest(env,path,"GET")||{};
