@@ -620,7 +620,7 @@ export default {
             const stored=await firebaseRequest(env,path,"GET")||{};
             const list=Array.isArray(stored)?stored:Object.entries(stored).map(([id,item])=>({...item,id:item?.id||id}));
             list.sort((a,b)=>Number(a.createdAt||0)-Number(b.createdAt||0));
-            return respond(list.slice(-200),200);
+            return respond(list,200);
           }
           const body=String(input.text||"").trim().slice(0,2000);
           if(!body)return respond({error:"შეტყობინება ცარიელია"},400);
