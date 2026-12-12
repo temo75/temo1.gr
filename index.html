@@ -2619,6 +2619,11 @@ html body.site-white-theme #aiChatModal .aiChatClose{
 <div class="tools">
 <input id="siteUpdateFile" type="file" accept=".html,text/html" onchange="siteFileSelected()" style="display:none">
 <button type="button" class="backupBtn neonControlled" id="siteFileBtn" onclick="handleSiteFileButton()">📁 აირჩიე ფაილი</button>
+<button type="button" class="backupBtn neonControlled" id="siteVersionsBtn" style="width:100%;margin-top:10px" onclick="loadSiteVersions()">🕘 წინა ვერსიაზე დაბრუნება</button>
+<div id="siteVersionsPanel" style="display:none;margin-top:12px;padding:12px;border:1px solid var(--neon-color,#2999df);border-radius:12px">
+  <div style="font-weight:bold;margin-bottom:8px">შენახული ვერსიები (index.html)</div>
+  <div id="siteVersionsList" class="meta">ვერსიები ჯერ არ ჩატვირთულა.</div>
+</div>
 </div>
 <button class="repoTokenOpenBtn" style="margin-top:20px" onclick="openCredentials()">🔐 Repository / Token</button>
 <div class="backup">
@@ -5599,6 +5604,73 @@ async function updateWebsite(){
     hideUploadAnimation();
     alert('შეცდომა: '+err.message);
   }
+}
+
+
+async function loadSiteVersions(){
+  if(currentUser!==ADMIN_USER)return;
+  const panel=$('siteVersionsPanel'),list=$('siteVersionsList');
+  const repo=$('ghRepo').value.trim(),token=$('ghToken').value.trim();
+  if(!repo||!repo.includes('/')||repo.split('/').length!==2){alert('Repository მიუთითე სწორად.');return}
+  if(!token){alert('ჯერ GitHub Token შეიყვანე.');return}
+  panel.style.display='block';
+  list.textContent='ვერსიები იტვირთება...';
+  try{
+    const headers={Authorization:'Bearer '+token,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'};
+    const url='https://api.github.com/repos/'+repo.split('/').map(encodeURIComponent).join('/')+'/commits?path=index.html&per_page=20';
+    const response=await fetch(url,{headers,cache:'no-store'});
+    const data=await response.json().catch(()=>[]);
+    if(!response.ok)throw new Error(data.message||'ვერსიების მიღება ვერ მოხერხდა');
+    list.replaceChildren();
+    if(!Array.isArray(data)||!data.length){list.textContent='შენახული ვერსიები ვერ მოიძებნა.';return}
+    data.forEach(commit=>{
+      const sha=String(commit.sha||'');
+      const info=commit.commit||{},author=info.author||{};
+      const row=document.createElement('div');
+      row.style.cssText='display:flex;flex-direction:column;gap:5px;padding:9px 0;border-bottom:1px solid rgba(128,128,128,.25)';
+      const title=document.createElement('div');
+      title.style.fontWeight='bold';
+      title.textContent=(info.message||'ვერსია').split('\n')[0].slice(0,110);
+      const meta=document.createElement('div');
+      meta.className='meta';
+      meta.textContent=(author.date?new Date(author.date).toLocaleString():'თარიღი უცნობია')+' · '+sha.slice(0,7);
+      const btn=document.createElement('button');
+      btn.type='button';btn.className='backupBtn neonControlled';btn.textContent='ამ ვერსიის აღდგენა';
+      btn.addEventListener('click',()=>restoreSiteVersion(sha,title.textContent));
+      row.append(title,meta,btn);list.appendChild(row);
+    });
+  }catch(err){list.textContent='შეცდომა: '+err.message}
+}
+async function restoreSiteVersion(commitSha,commitTitle){
+  if(currentUser!==ADMIN_USER)return;
+  const repo=$('ghRepo').value.trim(),token=$('ghToken').value.trim();
+  if(!repo||!token||!commitSha)return;
+  if(!confirm('აღვადგინოთ ეს ვერსია?\n\n'+commitTitle+'\n\nმიმდინარე ვერსია GitHub-ის ისტორიაში შენარჩუნდება.'))return;
+  showUploadAnimation();
+  try{
+    const headers={Authorization:'Bearer '+token,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'};
+    const base='https://api.github.com/repos/'+repo.split('/').map(encodeURIComponent).join('/')+'/contents/index.html';
+    const oldResponse=await fetch(base,{headers,cache:'no-store'});
+    const oldData=await oldResponse.json().catch(()=>({}));
+    if(!oldResponse.ok)throw new Error(oldData.message||'მიმდინარე ვერსიის წაკითხვა ვერ მოხერხდა');
+    const versionResponse=await fetch(base+'?ref='+encodeURIComponent(commitSha),{headers,cache:'no-store'});
+    const versionData=await versionResponse.json().catch(()=>({}));
+    if(!versionResponse.ok||!versionData.content)throw new Error(versionData.message||'არჩეული ვერსიის წაკითხვა ვერ მოხერხდა');
+    const binary=atob(String(versionData.content).replace(/\s/g,''));
+    const bytes=Uint8Array.from(binary,ch=>ch.charCodeAt(0));
+    const restoredText=new TextDecoder('utf-8').decode(bytes);
+    const saveResponse=await fetch(base,{method:'PUT',headers:{...headers,'Content-Type':'application/json'},body:JSON.stringify({
+      message:'Restore index.html to '+commitSha.slice(0,7)+' from TEMO admin',
+      content:toBase64(restoredText),
+      sha:oldData.sha
+    })});
+    const saveData=await saveResponse.json().catch(()=>({}));
+    if(!saveResponse.ok)throw new Error(saveData.message||'აღდგენა ვერ მოხერხდა');
+    saveGitHubSettings(false);
+    showUploadSuccess();
+    alert('ვერსია აღდგენილია. ახალი Commit შეიქმნა და ძველი ისტორიაც შენარჩუნებულია.');
+    await loadSiteVersions();
+  }catch(err){hideUploadAnimation();alert('შეცდომა: '+err.message)}
 }
 
 function workerFileSelected(){
