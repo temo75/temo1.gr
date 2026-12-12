@@ -817,7 +817,6 @@ async function flushDirectQueue(){
   }
  }finally{directQueueFlushBusy=false}
 }
-window.addEventListener('online',()=>{flushDirectQueue().catch(e=>console.warn('Queue retry:',e))});
 
 function notifyDirectSent(sent,targetId,message){
  const messageId=String(sent.message?.id||sent.messageId||sent.id||'');
@@ -1203,7 +1202,7 @@ if(location.origin==='https://temo1.gr'){
 
 $('profileRemove').onclick=()=>{if(!selectedPerson)return;showModal('კონტაქტის წაშლა','ნამდვილად გინდა კონტაქტიდან წაშლა?',async()=>{await call('removeFriend',{targetId:selectedPerson.id});await loadPeople();if(profileHistoryOpen)history.back();else closeProfilePanel()})};
 $('profileBlock').onclick=async()=>{if(!selectedPerson)return;try{await call('block',{targetId:selectedPerson.id});showStatus('მომხმარებელი დაიბლოკა');if(profileHistoryOpen)history.back();else closeProfilePanel()}catch(e){showStatus(e.message)}};
-async function openDirect(id){stopDirectTyping();flushDirectQueue().catch(e=>console.warn('Queue retry:',e));await openProfile(id);if(contacts.some(x=>x.id===id)){if(String(directTarget)!==String(id))directSnapshotKey='';directTarget=id;$('profilePanel').classList.add('chat-open');$('profileChatBox').hidden=false;await loadDirect(true);const log=$('directLog');if(log)log.scrollTop=log.scrollHeight;if(directPoll)clearInterval(directPoll);directPoll=setInterval(()=>{if(directPollBusy)return;directPollBusy=true;Promise.all([loadDirect(),refreshDirectTyping()]).catch(()=>{}).finally(()=>{directPollBusy=false})},1500)}}
+async function openDirect(id){stopDirectTyping();await openProfile(id);if(contacts.some(x=>x.id===id)){if(String(directTarget)!==String(id))directSnapshotKey='';directTarget=id;$('profilePanel').classList.add('chat-open');$('profileChatBox').hidden=false;await loadDirect(true);const log=$('directLog');if(log)log.scrollTop=log.scrollHeight;if(directPoll)clearInterval(directPoll);directPoll=setInterval(()=>{if(directPollBusy)return;directPollBusy=true;Promise.all([loadDirect(),refreshDirectTyping()]).catch(()=>{}).finally(()=>{directPollBusy=false})},1500)}}
 const isAndroidWebView=/Android/i.test(navigator.userAgent)&&(/;\s*wv\)/i.test(navigator.userAgent)||/Version\/\d+\.\d+.*Chrome\//i.test(navigator.userAgent));
 function syncKeyboardViewport(){
  const panel=$('profilePanel'),vv=window.visualViewport;
