@@ -656,7 +656,12 @@ export default {
           }
           const body=String(input.text||"").trim().slice(0,2000);
           if(!body)return respond({error:"შეტყობინება ცარიელია"},400);
-          const id=crypto.randomUUID().replace(/-/g,"");
+          const requestedId=String(input.clientMessageId||"");
+          const id=/^[A-Za-z0-9_-]{8,128}$/.test(requestedId)?requestedId:crypto.randomUUID().replace(/-/g,"");
+          if(requestedId&&id===requestedId){
+            const existing=await firebaseRequest(env,path+"/"+id,"GET");
+            if(existing&&existing.userId===claims.sub)return respond({ok:true,message:existing,duplicate:true},200);
+          }
           const message={id,userId:claims.sub,userName:claims.name,text:body,createdAt:Date.now()};
           await firebaseRequest(env,path+"/"+id,"PUT",message);
           return respond({ok:true,message},200);
