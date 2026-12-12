@@ -965,7 +965,8 @@ let activeCameraFacing='user',cameraSwitchBusy=false,lastPreviewTap=0;
 async function startMedia(){
  if(!navigator.mediaDevices?.getUserMedia)throw new Error('კამერა/მიკროფონი მიუწვდომელია. გახსენი საიტი HTTPS-ით.');
  activeCameraFacing='user';
- localStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'user'}},audio:true});
+ localStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'user'},width:{ideal:640},height:{ideal:480},frameRate:{ideal:24,max:24}},audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
+ const cameraTrack=localStream.getVideoTracks()[0];if(cameraTrack)try{cameraTrack.contentHint='motion'}catch(e){}
  localVideo.srcObject=localStream;
  localVideo.play().catch(()=>{});
 }
@@ -1017,7 +1018,46 @@ function endLocalVideoDrag(e){
 }
 localVideo.addEventListener('pointerup',endLocalVideoDrag);
 localVideo.addEventListener('pointercancel',endLocalVideoDrag);
-let iceCandidateQueue=Promise.resolve();
+let iceCandidateQueue=Promise.resolve(),videoQualityTimer=null,videoQualityBusy=false,videoQualityLevel='';
+async function applyVideoQuality(peer,level){
+ const sender=peer?.getSenders().find(x=>x.track?.kind==='video');if(!sender)return;
+ const profiles={low:{bitrate:220000,scale:2.2,fps:15},normal:{bitrate:480000,scale:1.5,fps:20},high:{bitrate:850000,scale:1,fps:24}};
+ const p=profiles[level]||profiles.normal;
+ try{
+  const params=sender.getParameters();if(!params.encodings||!params.encodings.length)params.encodings=[{}];
+  params.encodings[0].maxBitrate=p.bitrate;params.encodings[0].maxFramerate=p.fps;params.encodings[0].scaleResolutionDownBy=p.scale;
+  params.degradationPreference='maintain-framerate';
+  await sender.setParameters(params);videoQualityLevel=level;
+ }catch(e){console.warn('Video quality adjustment:',e)}
+}
+async function monitorVideoQuality(peer){
+ if(videoQualityBusy||pc!==peer||peer.connectionState==='closed')return;
+ videoQualityBusy=true;
+ try{
+  const stats=await peer.getStats();let loss=0,rtt=0,hasLoss=false;
+  stats.forEach(report=>{
+   if(report.type==='remote-inbound-rtp'&&report.kind==='video'){
+    const received=Number(report.packetsReceived)||0,lost=Math.max(0,Number(report.packetsLost)||0);
+    if(received+lost>0){loss=lost/(received+lost);hasLoss=true}
+    rtt=Math.max(rtt,Number(report.roundTripTime)||0);
+   }
+  });
+  const network= navigator.connection||navigator.mozConnection||navigator.webkitConnection;
+  const slowType=network&&['slow-2g','2g'].includes(network.effectiveType);
+  const verySlow=slowType||(hasLoss&&loss>0.12)||rtt>0.9;
+  const constrained=verySlow||(hasLoss&&loss>0.05)||rtt>0.45;
+  const level=verySlow?'low':constrained?'normal':'high';
+  if(level!==videoQualityLevel)await applyVideoQuality(peer,level);
+ }catch(e){console.warn('Video quality monitor:',e)}
+ finally{videoQualityBusy=false}
+}
+function startVideoQualityMonitor(peer){
+ if(videoQualityTimer)clearInterval(videoQualityTimer);
+ videoQualityLevel='';
+ applyVideoQuality(peer,'normal').then(()=>monitorVideoQuality(peer));
+ videoQualityTimer=setInterval(()=>monitorVideoQuality(peer),4000);
+}
+
 function waitForIceGathering(peer,timeout=12000){
  if(peer.iceGatheringState==='complete')return iceCandidateQueue;
  return new Promise(resolve=>{
@@ -1034,6 +1074,7 @@ async function makePeer(){
  if(!Array.isArray(turnConfig?.iceServers)||!turnConfig.iceServers.length)throw new Error('TURN სერვერი ვერ ჩაიტვირთა');
  pc=new RTCPeerConnection({iceServers:turnConfig.iceServers});
  localStream.getTracks().forEach(t=>pc.addTrack(t,localStream));
+ startVideoQualityMonitor(pc);
  pc.ontrack=e=>{if(e.streams&&e.streams[0])remoteVideo.srcObject=e.streams[0];else{if(!remoteVideo.srcObject)remoteVideo.srcObject=new MediaStream();remoteVideo.srcObject.addTrack(e.track)}remoteVideo.play().catch(()=>{});showStatus('მეორე მხარის ვიდეო მიღებულია')};
  iceCandidateQueue=Promise.resolve();
   pc.onicecandidate=e=>{if(e.candidate&&activeCall)iceCandidateQueue=iceCandidateQueue.then(()=>call('callSet',{callId:activeCall.id,field:'candidate',value:e.candidate.toJSON()})).catch(err=>console.warn('ICE candidate send:',err))};
@@ -1054,6 +1095,7 @@ function stopVideo(end=true){
  const outcome=answeredAt?'completed':'missed';
  callRecordSaved=callRecordSaved||saveHistory;
  callStartedAt=0;callAnsweredAt=0;callRecordSaved=false;
+ if(videoQualityTimer){clearInterval(videoQualityTimer);videoQualityTimer=null}videoQualityLevel='';videoQualityBusy=false;
  if(pc){pc.close();pc=null}
  if(localStream){localStream.getTracks().forEach(t=>t.stop());localStream=null}
  remoteVideo.srcObject=null;localVideo.srcObject=null;activeCall=null;callSide='';seenCandidates.clear();remoteReady=false;
