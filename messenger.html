@@ -965,7 +965,7 @@ let activeCameraFacing='user',cameraSwitchBusy=false,lastPreviewTap=0;
 async function startMedia(){
  if(!navigator.mediaDevices?.getUserMedia)throw new Error('კამერა/მიკროფონი მიუწვდომელია. გახსენი საიტი HTTPS-ით.');
  activeCameraFacing='user';
- localStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'user'},width:{ideal:640},height:{ideal:480},frameRate:{ideal:24,max:24}},audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
+ localStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'user'},width:{ideal:1280},height:{ideal:720},frameRate:{ideal:30,max:30}},audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
  const cameraTrack=localStream.getVideoTracks()[0];if(cameraTrack)try{cameraTrack.contentHint='motion'}catch(e){}
  localVideo.srcObject=localStream;
  localVideo.play().catch(()=>{});
@@ -1021,7 +1021,7 @@ localVideo.addEventListener('pointercancel',endLocalVideoDrag);
 let iceCandidateQueue=Promise.resolve(),videoQualityTimer=null,videoQualityBusy=false,videoQualityLevel='';
 async function applyVideoQuality(peer,level){
  const sender=peer?.getSenders().find(x=>x.track?.kind==='video');if(!sender)return;
- const profiles={low:{bitrate:220000,scale:2.2,fps:15},normal:{bitrate:480000,scale:1.5,fps:20},high:{bitrate:850000,scale:1,fps:24}};
+ const profiles={low:{bitrate:250000,scale:2.2,fps:15},normal:{bitrate:650000,scale:1.5,fps:24},high:{bitrate:1500000,scale:1,fps:30}};
  const p=profiles[level]||profiles.normal;
  try{
   const params=sender.getParameters();if(!params.encodings||!params.encodings.length)params.encodings=[{}];
