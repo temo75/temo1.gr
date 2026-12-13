@@ -1069,8 +1069,8 @@ function waitForIceGathering(peer,timeout=12000){
   check();
  }).then(()=>iceCandidateQueue);
 }
-async function makePeer(){
- const turnConfig=await call('turnCredentials');
+async function makePeer(turnConfig=null){
+ if(!turnConfig)turnConfig=await call('turnCredentials');
  if(!Array.isArray(turnConfig?.iceServers)||!turnConfig.iceServers.length)throw new Error('TURN სერვერი ვერ ჩაიტვირთა');
  pc=new RTCPeerConnection({iceServers:turnConfig.iceServers});
  localStream.getTracks().forEach(t=>pc.addTrack(t,localStream));
@@ -1126,9 +1126,19 @@ async function acceptVideo(){
  if(!activeCall)return;
  stopRingtone();closeVideoCallPush();
  try{
-
-  activeCall=await call('callGet',{callId:activeCall.id});
   const callId=activeCall.id;
+  // Prepare camera, TURN credentials and call state at the same time.
+  const callStateTask=activeCall.offer?Promise.resolve(activeCall):call('callGet',{callId});
+  const [mediaResult,turnResult,callResult]=await Promise.allSettled([
+   startMedia(),
+   call('turnCredentials'),
+   callStateTask
+  ]);
+  if(mediaResult.status==='rejected')throw mediaResult.reason;
+  if(turnResult.status==='rejected')throw turnResult.reason;
+  if(callResult.status==='rejected')throw callResult.reason;
+  activeCall=callResult.value;
+  if(activeCall.status==='ended')throw new Error('ზარი დასრულდა');
   if(!activeCall.offer){
    const deadline=Date.now()+15000;
    while(!activeCall.offer&&Date.now()<deadline){
@@ -1138,14 +1148,13 @@ async function acceptVideo(){
    }
   }
   if(!activeCall.offer)throw new Error('ზარის კავშირი ვერ დამყარდა. სცადეთ ხელახლა.');
-  await startMedia();await makePeer();
+  await makePeer(turnResult.value);
   const peer=pc;
   if(!peer||!activeCall||activeCall.id!==callId)throw new Error('ვიდეოკავშირის ობიექტი არ არსებობს');
   await peer.setRemoteDescription(activeCall.offer);remoteReady=true;
   const answer=await peer.createAnswer();
   if(pc!==peer||!activeCall||activeCall.id!==callId)throw new Error('ზარი შეწყდა');
   await peer.setLocalDescription(answer);
-  // Do not wait for full ICE gathering; candidates are sent through callSet.
   if(pc!==peer||!activeCall||activeCall.id!==callId)throw new Error('ზარი შეწყდა');
   if(!peer.localDescription?.sdp)throw new Error('ICE მონაცემები ვერ მომზადდა');
   await call('callSet',{callId,field:'answer',value:peer.localDescription.toJSON()});
