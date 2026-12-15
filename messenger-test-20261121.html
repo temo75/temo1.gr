@@ -240,25 +240,43 @@ h2{font-size:16px;margin:0 0 12px}.createRow{display:flex;gap:7px;margin-bottom:
   transform:translateX(-12px)!important;
 }
 
-/* TEST: evenly space camera, chat and bell icons */
+/* TEST FIX: preserve names and align the three action icons evenly */
+#contacts .personRow,
+#allUsers .personRow{
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr) 246px!important;
+  align-items:center!important;
+  column-gap:8px!important;
+}
+#contacts .personName,
+#allUsers .personName{
+  min-width:0!important;
+  width:100%!important;
+}
 #contacts .personActions,
 #allUsers .personActions{
-  display:flex!important;
+  display:grid!important;
+  grid-template-columns:repeat(3,minmax(0,1fr))!important;
   align-items:center!important;
-  justify-content:flex-end!important;
-  gap:53px!important;
+  justify-items:center!important;
+  width:246px!important;
+  gap:0!important;
+  flex:none!important;
+}
+#contacts .personActions button,
+#allUsers .personActions button{
+  justify-self:center!important;
+  margin:0!important;
+  transform:none!important;
+  position:static!important;
 }
 #contacts .personActions button.videoAction,
 #allUsers .personActions button.videoAction,
 #contacts .personActions button.chatAction,
 #allUsers .personActions button.chatAction{
-  position:static!important;
-  left:auto!important;
-  margin:0!important;
-  transform:none!important;
-  flex:0 0 54px!important;
+  flex:none!important;
 }
-
+ 
 /* TEST: tighten only the video/chat icon pair */
 #contacts .personActions button.videoAction,
 #allUsers .personActions button.videoAction{
