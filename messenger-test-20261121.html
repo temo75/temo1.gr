@@ -446,6 +446,23 @@ header{position:relative}
   transform:translateX(22px)!important;
 }
 </style>
+<style>
+/* TEST: place the video-call icon at the far right edge of each user row */
+#contacts .personRow>.personActions:has(button.videoAction),
+#allUsers .personRow>.personActions:has(button.videoAction){
+  display:flex!important;
+  justify-content:flex-end!important;
+  align-items:center!important;
+  gap:10px!important;
+  width:auto!important;
+}
+#contacts .personRow>.personActions button.chatAction,
+#allUsers .personRow>.personActions button.chatAction{order:1!important;transform:none!important}
+#contacts .personRow>.personActions button.adminSoundAction,
+#allUsers .personRow>.personActions button.adminSoundAction{order:2!important}
+#contacts .personRow>.personActions button.videoAction,
+#allUsers .personRow>.personActions button.videoAction{order:3!important;transform:none!important}
+</style>
 </head>
 <body>
 <div class="app" id="app" hidden>
