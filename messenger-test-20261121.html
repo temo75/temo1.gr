@@ -201,6 +201,21 @@ h2{font-size:16px;margin:0 0 12px}.createRow{display:flex;gap:7px;margin-bottom:
 #iosPullRefresh.active{opacity:1;transform:translateY(0);transition:transform .12s ease,opacity .12s ease}
 #iosPullRefresh.spinning{animation:iosPullSpin .7s linear infinite}
 @keyframes iosPullSpin{to{transform:translateY(0) rotate(360deg)}}
+
+/* TEST: show only the camera, chat and bell icons without button frames */
+#contacts .personActions button.videoAction,
+#allUsers .personActions button.videoAction,
+#contacts .personActions button.chatAction,
+#allUsers .personActions button.chatAction,
+#contacts .personActions button.adminSoundAction,
+#allUsers .personActions button.adminSoundAction{
+  background:transparent!important;
+  border:0!important;
+  box-shadow:none!important;
+  border-radius:0!important;
+  padding:0!important;
+}
+
 </style>
 <script>
 (function(){
