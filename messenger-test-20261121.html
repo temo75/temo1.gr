@@ -439,6 +439,13 @@ header{position:relative}
   transform:translateX(22px)!important;
 }
 </style>
+<style>
+/* TEST: move video camera icon 2mm toward chat icon */
+#contacts .personRow>.personActions:has(button.videoAction) button.videoAction,
+#allUsers .personRow>.personActions:has(button.videoAction) button.videoAction{
+  transform:translateX(22px)!important;
+}
+</style>
 </head>
 <body>
 <div class="app" id="app" hidden>
