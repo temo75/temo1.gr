@@ -278,6 +278,12 @@ h2{font-size:16px;margin:0 0 12px}.createRow{display:flex;gap:7px;margin-bottom:
   flex:none!important;
 }
  
+/* TEST FIX: move bell 56px toward chat for equal 86px spacing */
+#contacts .personActions button.adminSoundAction,
+#allUsers .personActions button.adminSoundAction{
+  transform:translateX(-56px)!important;
+}
+ 
 /* TEST: tighten only the video/chat icon pair */
 #contacts .personActions button.videoAction,
 #allUsers .personActions button.videoAction{
