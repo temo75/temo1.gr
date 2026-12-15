@@ -240,11 +240,11 @@ h2{font-size:16px;margin:0 0 12px}.createRow{display:flex;gap:7px;margin-bottom:
   transform:translateX(-12px)!important;
 }
 
-/* TEST FIX: 40px between adjacent action icon centers */
+/* TEST FIX: equal 86px center spacing for camera, chat and bell */
 #contacts .personRow,
 #allUsers .personRow{
   display:grid!important;
-  grid-template-columns:minmax(0,1fr) 134px!important;
+  grid-template-columns:minmax(0,1fr) 226px!important;
   align-items:center!important;
   column-gap:8px!important;
 }
@@ -259,15 +259,14 @@ h2{font-size:16px;margin:0 0 12px}.createRow{display:flex;gap:7px;margin-bottom:
   grid-template-columns:repeat(3,54px)!important;
   align-items:center!important;
   justify-items:center!important;
-  width:134px!important;
-  gap:0!important;
+  width:226px!important;
+  gap:32px!important;
   flex:none!important;
 }
 #contacts .personActions button,
 #allUsers .personActions button{
   justify-self:center!important;
   margin:0!important;
-  margin-right:0!important;
   transform:none!important;
   position:static!important;
 }
@@ -277,11 +276,9 @@ h2{font-size:16px;margin:0 0 12px}.createRow{display:flex;gap:7px;margin-bottom:
 #allUsers .personActions button.chatAction{
   flex:none!important;
 }
- 
-/* TEST FIX: move bell 56px toward chat for equal 86px spacing */
 #contacts .personActions button.adminSoundAction,
 #allUsers .personActions button.adminSoundAction{
-  transform:translateX(-56px)!important;
+  transform:none!important;
 }
  
 /* TEST: tighten only the video/chat icon pair */
