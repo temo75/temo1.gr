@@ -562,6 +562,47 @@ header{position:relative}
 .profileHead .bubble{width:50px!important;height:50px!important;min-width:50px!important;border-radius:50%!important;overflow:hidden!important;display:grid;place-items:center;box-sizing:border-box}
 .profileHead .bubble.has-photo{background:transparent!important;padding:0!important}
 .profileHead .bubble img{width:50px;height:50px;min-width:50px;min-height:50px;display:block;object-fit:cover;border-radius:50%}
+
+/* FINAL CONTACT ROW LAYOUT: avatar + full name left, three equal icons right */
+#contacts .personRow,#allUsers .personRow{
+ display:flex!important;align-items:center!important;justify-content:space-between!important;
+ gap:12px!important;overflow:visible!important;
+}
+#contacts .personRow>.personName,#allUsers .personRow>.personName{
+ position:relative!important;display:flex!important;align-items:center!important;
+ justify-content:flex-start!important;flex:1 1 auto!important;width:auto!important;
+ min-width:0!important;overflow:visible!important;padding:0!important;gap:10px!important;
+ color:#f2f2f2!important;
+}
+#contacts .personRow>.personName>img.personAvatar,
+#allUsers .personRow>.personName>img.personAvatar{
+ position:static!important;left:auto!important;top:auto!important;transform:none!important;
+ display:block!important;flex:0 0 40px!important;width:40px!important;height:40px!important;
+ min-width:40px!important;min-height:40px!important;border-radius:50%!important;object-fit:cover!important;
+}
+#contacts .personRow>.personName>svg.personIcon,
+#allUsers .personRow>.personName>svg.personIcon{
+ position:static!important;display:block!important;flex:0 0 28px!important;
+ width:28px!important;height:28px!important;
+}
+#contacts .personRow>.personName>.presenceDot,
+#allUsers .personRow>.personName>.presenceDot{
+ position:absolute!important;left:34px!important;bottom:0!important;margin:0!important;
+}
+#contacts .personRow>.personName>span,#allUsers .personRow>.personName>span{
+ display:block!important;flex:1 1 auto!important;min-width:0!important;width:auto!important;
+ margin:0!important;overflow:hidden!important;text-overflow:ellipsis!important;
+ white-space:nowrap!important;color:#f2f2f2!important;
+}
+#contacts .personRow>.personActions,#allUsers .personRow>.personActions{
+ display:grid!important;grid-template-columns:repeat(3,minmax(42px,1fr))!important;
+ align-items:center!important;justify-items:center!important;gap:8px!important;
+ flex:0 0 48%!important;width:48%!important;min-width:0!important;
+}
+#contacts .personRow>.personActions button,#allUsers .personRow>.personActions button{
+ width:42px!important;min-width:42px!important;height:42px!important;padding:0!important;
+}
+
 </style>
 <div id="videoCall"><div class="videoBox"><h2 id="videoTitle">ვიდეოზარი</h2><div id="videoStage"><div id="callWaitingVisual" aria-hidden="true"><div class="goldOrbit orbitOne"></div><div class="goldOrbit orbitTwo"></div><div class="goldOrbit orbitThree"></div><div class="goldOrbitCore"></div></div><video id="remoteVideo" autoplay playsinline></video><video id="localVideo" autoplay muted playsinline></video></div><div class="videoControls"><button id="videoMute" aria-label="მიკროფონი"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3m-4 0h8"/></svg></button><button id="videoCamera" aria-label="კამერა"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3l2-2h6l2 2h3a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2Z"/><circle cx="12" cy="13" r="4"/></svg></button><button class="primary" id="videoAnswer" aria-label="პასუხი" title="პასუხი" hidden>📞</button><button class="danger" id="videoHangup" aria-label="გათიშვა" title="გათიშვა">☎</button></div></div></div>
 <script>
