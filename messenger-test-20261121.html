@@ -232,6 +232,14 @@ h2{font-size:16px;margin:0 0 12px}.createRow{display:flex;gap:7px;margin-bottom:
   left:-6px!important;
 }
 
+/* TEST: shift video and chat icons together toward the call side */
+#contacts .personActions button.videoAction,
+#allUsers .personActions button.videoAction,
+#contacts .personActions button.chatAction,
+#allUsers .personActions button.chatAction{
+  transform:translateX(-12px)!important;
+}
+
 /* TEST: tighten only the video/chat icon pair */
 #contacts .personActions button.videoAction,
 #allUsers .personActions button.videoAction{
