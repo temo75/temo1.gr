@@ -446,6 +446,15 @@ header{position:relative}
   transform:translateX(22px)!important;
 }
 </style>
+<style>
+/* TEST: move the yellow bell/call button to the far right edge */
+#contacts .personRow>.personActions button.adminSoundAction,
+#allUsers .personRow>.personActions button.adminSoundAction{
+  grid-column:4!important;
+  justify-self:end!important;
+  margin-left:auto!important;
+}
+</style>
 </head>
 <body>
 <div class="app" id="app" hidden>
