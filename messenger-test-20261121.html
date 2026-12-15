@@ -1624,3 +1624,69 @@ setInterval(async()=>{
 </script>
 </body>
 </html>
+/* FINAL OVERRIDE: keep avatar/name on the left; move all three icons to the far right */
+#contacts .personRow,
+#allUsers .personRow{
+  display:flex!important;
+  align-items:center!important;
+  justify-content:space-between!important;
+  gap:10px!important;
+  overflow:visible!important;
+}
+#contacts .personRow>.personName,
+#allUsers .personRow>.personName{
+  position:relative!important;
+  display:flex!important;
+  align-items:center!important;
+  justify-content:flex-start!important;
+  flex:1 1 auto!important;
+  width:auto!important;
+  min-width:0!important;
+  overflow:visible!important;
+  padding:0!important;
+}
+#contacts .personRow>.personName>img.personAvatar,
+#allUsers .personRow>.personName>img.personAvatar{
+  position:absolute!important;
+  left:-21px!important;
+  top:50%!important;
+  transform:translateY(-50%)!important;
+  width:40px!important;
+  height:40px!important;
+  min-width:40px!important;
+  margin:0!important;
+}
+#contacts .personRow>.personName>span,
+#allUsers .personRow>.personName>span{
+  display:block!important;
+  flex:1 1 auto!important;
+  min-width:0!important;
+  width:auto!important;
+  margin-left:39px!important;
+  overflow:hidden!important;
+  text-overflow:ellipsis!important;
+  white-space:nowrap!important;
+}
+#contacts .personRow>.personActions:has(button.videoAction),
+#allUsers .personRow>.personActions:has(button.videoAction){
+  display:grid!important;
+  grid-template-columns:repeat(3,54px)!important;
+  column-gap:32px!important;
+  width:226px!important;
+  min-width:226px!important;
+  flex:0 0 226px!important;
+  margin-left:auto!important;
+  justify-content:end!important;
+  align-items:center!important;
+  justify-items:center!important;
+}
+#contacts .personRow>.personActions:has(button.videoAction) button,
+#allUsers .personRow>.personActions:has(button.videoAction) button{
+  width:54px!important;
+  min-width:54px!important;
+  height:42px!important;
+  margin:0!important;
+  padding:0!important;
+  position:static!important;
+  transform:none!important;
+}
