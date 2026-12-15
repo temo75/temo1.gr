@@ -1624,77 +1624,11 @@ setInterval(async()=>{
 </script>
 
 <style id="messenger-test-layout-fix">
-/* FINAL OVERRIDE: keep avatar/name on the left; move all three icons to the far right */
+/* Match the supplied reference: avatar/name left, three icons evenly spaced at right */
 #contacts .personRow,
 #allUsers .personRow{
   display:flex!important;
-  align-items:center!important;
-  justify-content:space-between!important;
-  gap:10px!important;
-  overflow:visible!important;
-}
-#contacts .personRow>.personName,
-#allUsers .personRow>.personName{
-  position:relative!important;
-  display:flex!important;
-  align-items:center!important;
-  justify-content:flex-start!important;
-  flex:1 1 auto!important;
-  width:auto!important;
-  min-width:0!important;
-  overflow:visible!important;
-  padding:0!important;
-}
-#contacts .personRow>.personName>img.personAvatar,
-#allUsers .personRow>.personName>img.personAvatar{
-  position:absolute!important;
-  left:-21px!important;
-  top:50%!important;
-  transform:translateY(-50%)!important;
-  width:40px!important;
-  height:40px!important;
-  min-width:40px!important;
-  margin:0!important;
-}
-#contacts .personRow>.personName>span,
-#allUsers .personRow>.personName>span{
-  display:block!important;
-  flex:1 1 auto!important;
-  min-width:0!important;
-  width:auto!important;
-  margin-left:39px!important;
-  overflow:hidden!important;
-  text-overflow:ellipsis!important;
-  white-space:nowrap!important;
-}
-#contacts .personRow>.personActions:has(button.videoAction),
-#allUsers .personRow>.personActions:has(button.videoAction){
-  display:grid!important;
-  grid-template-columns:repeat(3,54px)!important;
-  column-gap:32px!important;
-  width:226px!important;
-  min-width:226px!important;
-  flex:0 0 226px!important;
-  margin-left:auto!important;
-  justify-content:end!important;
-  align-items:center!important;
-  justify-items:center!important;
-}
-#contacts .personRow>.personActions:has(button.videoAction) button,
-#allUsers .personRow>.personActions:has(button.videoAction) button{
-  width:54px!important;
-  min-width:54px!important;
-  height:42px!important;
-  margin:0!important;
-  padding:0!important;
-  position:static!important;
-  transform:none!important;
-}
-
-/* LAST FIX: show full avatar and name; align all three action icons at the right edge */
-#contacts .personRow,
-#allUsers .personRow{
-  display:flex!important;
+  flex-direction:row!important;
   align-items:center!important;
   justify-content:space-between!important;
   gap:8px!important;
@@ -1704,21 +1638,33 @@ setInterval(async()=>{
 #allUsers .personRow>.personName{
   position:relative!important;
   display:flex!important;
-  align-items:center!important;
-  justify-content:flex-start!important;
   flex:1 1 0!important;
+  align-items:center!important;
+  justify-content:flex-start!important;
+  gap:8px!important;
   width:auto!important;
   min-width:0!important;
-  overflow:hidden!important;
+  margin:0!important;
   padding:0!important;
-  gap:8px!important;
+  overflow:hidden!important;
+  white-space:nowrap!important;
+  text-align:left!important;
 }
 #contacts .personRow>.personName>img.personAvatar,
 #allUsers .personRow>.personName>img.personAvatar{
   position:static!important;
-  inset:auto!important;
-  transform:none!important;
   display:block!important;
+  flex:0 0 76px!important;
+  width:76px!important;
+  min-width:76px!important;
+  height:76px!important;
+  margin:0!important;
+  transform:none!important;
+  object-fit:cover!important;
+}
+#contacts .personRow>.personName>.personIcon,
+#allUsers .personRow>.personName>.personIcon{
+  position:static!important;
   flex:0 0 40px!important;
   width:40px!important;
   min-width:40px!important;
@@ -1742,24 +1688,18 @@ setInterval(async()=>{
   text-overflow:ellipsis!important;
   white-space:nowrap!important;
 }
-#contacts .personRow>.personName>.personIcon,
-#allUsers .personRow>.personName>.personIcon{
-  position:static!important;
-  flex:0 0 40px!important;
-  width:40px!important;
-  min-width:40px!important;
-  height:40px!important;
-}
 #contacts .personRow>.personActions:has(button.videoAction),
 #allUsers .personRow>.personActions:has(button.videoAction){
   position:static!important;
   display:grid!important;
-  grid-template-columns:repeat(3,86px)!important;
+  grid-template-columns:repeat(3,96px)!important;
+  grid-auto-flow:column!important;
   gap:0!important;
-  width:258px!important;
-  min-width:258px!important;
-  flex:0 0 258px!important;
+  flex:0 0 288px!important;
+  width:288px!important;
+  min-width:288px!important;
   margin:0!important;
+  padding:0!important;
   justify-content:end!important;
   align-items:center!important;
   justify-items:center!important;
@@ -1767,15 +1707,34 @@ setInterval(async()=>{
 #contacts .personRow>.personActions:has(button.videoAction) button,
 #allUsers .personRow>.personActions:has(button.videoAction) button{
   position:static!important;
-  transform:none!important;
   display:grid!important;
   place-items:center!important;
+  flex:none!important;
   width:54px!important;
   min-width:54px!important;
   height:42px!important;
   margin:0!important;
   padding:0!important;
+  transform:none!important;
 }
-
+#contacts .personRow>.personActions:has(button.videoAction) button svg,
+#allUsers .personRow>.personActions:has(button.videoAction) button svg{
+  width:28px!important;
+  height:28px!important;
+}
+#contacts .personActions:not(:has(button.videoAction)),
+#allUsers .personActions:not(:has(button.videoAction)){
+  display:flex!important;
+  flex:0 0 auto!important;
+  width:auto!important;
+  min-width:0!important;
+}
+#contacts .personActions:not(:has(button.videoAction)) button,
+#allUsers .personActions:not(:has(button.videoAction)) button{
+  width:auto!important;
+  min-width:0!important;
+  height:auto!important;
+  padding:7px 12px!important;
+}
 </style>
 </body>
