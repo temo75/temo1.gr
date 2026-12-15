@@ -432,6 +432,13 @@ header{position:relative}
   padding:7px 12px!important;
 }
 </style>
+<style>
+/* TEST: move chat icon beside the bell/call icon, leaving about 2mm gap */
+#contacts .personRow>.personActions:has(button.videoAction) button.chatAction,
+#allUsers .personRow>.personActions:has(button.videoAction) button.chatAction{
+  transform:translateX(22px)!important;
+}
+</style>
 </head>
 <body>
 <div class="app" id="app" hidden>
