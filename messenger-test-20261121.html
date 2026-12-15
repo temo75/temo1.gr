@@ -240,7 +240,7 @@ h2{font-size:16px;margin:0 0 12px}.createRow{display:flex;gap:7px;margin-bottom:
   transform:translateX(-12px)!important;
 }
 
-/* TEST FIX: keep names full-width and place three icons evenly at row end */
+/* TEST FIX: full contact names, equal icon spacing, normal add-friend button */
 #contacts .personRow,
 #allUsers .personRow{
   display:flex!important;
@@ -250,13 +250,18 @@ h2{font-size:16px;margin:0 0 12px}.createRow{display:flex;gap:7px;margin-bottom:
 }
 #contacts .personName,
 #allUsers .personName{
-  display:flex!important;
-  flex:1 1 auto!important;
-  width:auto!important;
+  flex:1 1 0!important;
+  width:0!important;
+  min-width:0!important;
+  overflow:hidden!important;
+}
+#contacts .personName>span,
+#allUsers .personName>span{
+  margin-left:0!important;
   min-width:0!important;
 }
-#contacts .personActions,
-#allUsers .personActions{
+#contacts .personActions:has(button.videoAction),
+#allUsers .personActions:has(button.videoAction){
   display:grid!important;
   grid-template-columns:repeat(3,54px)!important;
   align-items:center!important;
@@ -266,15 +271,30 @@ h2{font-size:16px;margin:0 0 12px}.createRow{display:flex;gap:7px;margin-bottom:
   gap:32px!important;
   flex:0 0 226px!important;
 }
-#contacts .personActions button,
-#allUsers .personActions button{
+#contacts .personActions:has(button.videoAction) button,
+#allUsers .personActions:has(button.videoAction) button{
   width:54px!important;
   min-width:54px!important;
+  height:42px!important;
   padding:0!important;
   margin:0!important;
   justify-self:center!important;
   transform:none!important;
   position:static!important;
+}
+#contacts .personActions:not(:has(button.videoAction)),
+#allUsers .personActions:not(:has(button.videoAction)){
+  display:flex!important;
+  width:auto!important;
+  min-width:0!important;
+  flex:0 0 auto!important;
+}
+#contacts .personActions:not(:has(button.videoAction)) button,
+#allUsers .personActions:not(:has(button.videoAction)) button{
+  width:auto!important;
+  min-width:0!important;
+  height:auto!important;
+  padding:7px 12px!important;
 }
 /* TEST: tighten only the video/chat icon pair */
 #contacts .personActions button.videoAction,
