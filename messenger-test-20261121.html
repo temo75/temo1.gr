@@ -584,6 +584,40 @@ button:active{filter:brightness(1.13)}
  .personName .presenceDot{left:40px!important}
  .personActions button.videoAction,.personActions button.chatAction,.personActions button.adminSoundAction{width:36px!important;min-width:36px!important}
 }
+
+/* Evenly distribute the three contact actions and add breathing room */
+#contacts .personActions{
+ width:clamp(174px,39%,252px)!important;
+ max-width:252px!important;
+ display:grid!important;
+ grid-template-columns:repeat(3,minmax(0,1fr))!important;
+ align-items:center!important;
+ justify-items:center!important;
+ gap:8px!important;
+ margin-left:auto!important;
+}
+#contacts .personActions button.videoAction,
+#contacts .personActions button.chatAction,
+#contacts .personActions button.adminSoundAction{
+ justify-self:center!important;
+}
+#contacts .personRow{
+ min-height:82px!important;
+ padding:12px 14px!important;
+ margin-bottom:2px;
+ background:linear-gradient(112deg,rgba(16,42,62,.98),rgba(9,27,43,.98))!important;
+ border-color:rgba(91,177,218,.25)!important;
+ box-shadow:0 7px 18px rgba(0,0,0,.2),inset 0 1px 0 rgba(255,255,255,.035)!important;
+}
+#contacts .personName{flex:1 1 0!important;min-width:0!important}
+@media(max-width:680px){
+ #contacts .personActions{width:clamp(150px,43%,222px)!important;gap:5px!important}
+ #contacts .personRow{min-height:80px!important;padding:11px 12px!important}
+}
+@media(max-width:380px){
+ #contacts .personActions{width:145px!important;gap:3px!important}
+ #contacts .personRow{padding:9px!important}
+}
 </style>
 
 </head>
