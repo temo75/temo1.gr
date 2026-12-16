@@ -455,6 +455,137 @@ header{position:relative}
   margin-left:auto!important;
 }
 </style>
+
+<style id="temo-premium-test-design">
+/* VISUAL-ONLY TEST THEME — behavior and application logic remain unchanged */
+:root{
+ --bg:#06111d;--panel:#0b1b2b;--panel2:#10263a;--line:rgba(91,177,218,.22);
+ --blue:#45c8ff;--gold:#f3c85b;--text:#f2f7fb;--muted:#a9bac8;
+ color-scheme:dark
+}
+html,body{background:#06111d!important}
+body{
+ background:
+  radial-gradient(ellipse at 50% -12%,rgba(35,119,166,.24),transparent 48%),
+  radial-gradient(ellipse at 100% 48%,rgba(22,75,111,.12),transparent 42%),
+  linear-gradient(155deg,#050d17 0%,#091827 52%,#07111d 100%)!important;
+ color:var(--text)
+}
+.app{max-width:760px;padding:10px 14px 28px}
+header{
+ min-height:76px;padding:13px 5px 16px;gap:9px;
+ border-bottom:1px solid rgba(243,200,91,.32);
+ background:linear-gradient(90deg,rgba(8,21,34,.88),rgba(12,30,46,.58));
+}
+.brand{font-size:clamp(22px,6vw,34px);line-height:1.05;letter-spacing:.3px;color:#f5d477;text-shadow:0 0 18px rgba(243,200,91,.13)}
+.brand span{color:#f5d477}
+.user{font-size:clamp(15px,4.2vw,20px);color:#c1d0dc}
+.messengerTopMenu>button{width:42px;height:42px;border-radius:14px;background:rgba(17,45,65,.88);border:1px solid rgba(69,200,255,.32);color:#f5d477}
+.usersBack{margin-top:15px}
+.usersBack button{
+ width:58px;min-width:58px;height:54px;min-height:54px;padding:0;border-radius:16px;
+ display:grid;place-items:center;background:linear-gradient(145deg,#153b55,#0c263a);
+ border:1px solid rgba(69,200,255,.5);box-shadow:0 5px 18px rgba(0,0,0,.24),inset 0 0 14px rgba(69,200,255,.08)
+}
+.layout{margin-top:28px;gap:14px}
+.layout>section.panel:first-child{
+ padding:5px 2px 18px!important;border:0!important;border-radius:0!important;
+ background:transparent!important;box-shadow:none!important
+}
+.layout>.panel:first-child>h2{
+ margin:0 0 17px!important;padding:0 3px 10px;
+ color:#f1f6fa;font-size:23px!important;font-weight:800;
+ border-bottom:1px solid rgba(91,177,218,.17)
+}
+#contacts,#allUsers{gap:11px!important}
+#allUsers>.muted,#contacts>.muted{
+ color:#d5e0e8!important;font-size:17px!important;font-weight:800;
+ padding:13px 4px 5px!important;letter-spacing:.1px
+}
+.personRow{
+ min-height:78px!important;padding:10px 12px!important;gap:8px!important;
+ border-radius:20px!important;
+ background:linear-gradient(115deg,rgba(14,35,53,.96),rgba(10,25,39,.96))!important;
+ border:1px solid rgba(83,158,196,.2)!important;
+ box-shadow:0 5px 15px rgba(0,0,0,.19),inset 0 1px 0 rgba(255,255,255,.025);
+ transition:border-color .18s ease,box-shadow .18s ease
+}
+.personName{
+ min-height:54px!important;padding:0!important;gap:10px!important;
+ color:#f1f6fa!important;font-size:clamp(18px,5vw,23px)!important;font-weight:700!important
+}
+.personName .personAvatar{
+ width:52px!important;height:52px!important;min-width:52px!important;
+ border-radius:50%!important;object-fit:cover;
+ border:2px solid #55cfff!important;
+ box-shadow:0 0 0 3px rgba(69,200,255,.09),0 0 14px rgba(69,200,255,.15)
+}
+.personName .personIcon{width:42px!important;height:42px!important;min-width:42px!important;color:#45c8ff}
+.personName:has(.personAvatar)>span{margin-left:0!important}
+.personName>span{margin-left:0!important;overflow:hidden;text-overflow:ellipsis}
+.personName .presenceDot{
+ position:absolute!important;left:47px!important;bottom:1px!important;
+ width:10px!important;height:10px!important;min-width:10px!important;
+ margin:0!important;border:2px solid #0b1b2b;align-self:auto!important
+}
+.personName .presenceDot.online{background:#35e68a!important;box-shadow:0 0 8px #35e68a,0 0 15px #35e68888}
+.personActions{display:flex!important;align-items:center!important;gap:5px!important;flex-shrink:0}
+.personActions button.videoAction,.personActions button.chatAction,.personActions button.adminSoundAction{
+ width:42px!important;height:42px!important;min-width:42px!important;padding:0!important;
+ border-radius:13px!important;background:rgba(15,43,62,.7)!important;
+ border:1px solid rgba(91,177,218,.13)!important;box-shadow:none!important
+}
+.personActions button.videoAction svg,.personActions button.chatAction svg{width:25px!important;height:25px!important}
+.personActions button.videoAction svg{stroke:#55d5ff!important}
+.personActions button.chatAction svg{stroke:#f3f7fa!important}
+.personActions button.adminSoundAction{color:#f3c85b!important;background:rgba(75,58,22,.24)!important;border-color:rgba(243,200,91,.2)!important}
+.personActions button.adminSoundAction svg{width:23px!important;height:23px!important}
+.personActions button:active{transform:scale(.95)}
+.personActions button:disabled{opacity:.42}
+#allUsers>.personRow .personActions button{
+ min-height:42px!important;border-radius:13px!important;
+ background:linear-gradient(135deg,#164866,#10334b)!important;
+ border:1px solid rgba(69,200,255,.35)!important;color:#eaf8ff!important;
+ font-size:14px!important;padding:0 13px!important
+}
+.requestRow{border-bottom:1px solid rgba(91,177,218,.16);padding:11px 3px}
+.requestAvatar{border:2px solid #55cfff;box-shadow:0 0 12px rgba(69,200,255,.15)}
+button{transition:filter .15s ease,transform .15s ease}
+button:active{filter:brightness(1.13)}
+@media(max-width:680px){
+ .app{padding:8px 13px 22px!important}
+ header{padding:16px 3px 17px!important;min-height:68px}
+ .brand{font-size:clamp(21px,6.1vw,30px)!important}
+ .user{font-size:16px!important}
+ .usersBack{margin-top:13px!important}
+ .usersBack button{width:56px!important;min-width:56px!important;height:52px!important;min-height:52px!important}
+ .layout{margin-top:24px!important}
+ .layout>.panel:first-child{padding:3px 1px 15px!important}
+ .layout>.panel:first-child>h2{font-size:22px!important;margin-bottom:14px!important}
+ #contacts,#allUsers{gap:10px!important}
+ .personRow{min-height:76px!important;padding:9px 10px!important;border-radius:18px!important}
+ .personName{font-size:clamp(17px,5.1vw,21px)!important;gap:9px!important}
+ .personName .personAvatar{width:49px!important;height:49px!important;min-width:49px!important}
+ .personName .personIcon{width:38px!important;height:38px!important;min-width:38px!important}
+ .personName .presenceDot{left:44px!important;bottom:1px!important}
+ .personActions{gap:3px!important}
+ .personActions button.videoAction,.personActions button.chatAction,.personActions button.adminSoundAction{
+  width:39px!important;height:40px!important;min-width:39px!important;border-radius:12px!important
+ }
+ .personActions button.videoAction svg,.personActions button.chatAction svg{width:23px!important;height:23px!important}
+ #allUsers>.personRow .personActions button{min-width:0!important;padding:0 10px!important;font-size:13px!important}
+ #allUsers>.muted,#contacts>.muted{font-size:16px!important}
+}
+@media(max-width:380px){
+ .app{padding-left:9px!important;padding-right:9px!important}
+ .personRow{padding:8px!important}
+ .personName{font-size:17px!important;gap:7px!important}
+ .personName .personAvatar{width:45px!important;height:45px!important;min-width:45px!important}
+ .personName .presenceDot{left:40px!important}
+ .personActions button.videoAction,.personActions button.chatAction,.personActions button.adminSoundAction{width:36px!important;min-width:36px!important}
+}
+</style>
+
 </head>
 <body>
 <div class="app" id="app" hidden>
