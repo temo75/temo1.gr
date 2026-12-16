@@ -839,6 +839,29 @@ header{min-height:68px;padding:12px 2px 14px!important;gap:10px!important;border
  width:auto!important;min-width:0!important;height:auto!important;padding:7px 12px!important;
 }
 
+
+/* Move video and chat toward the fixed bell button; keep bell at right edge */
+#contacts .personRow>.personActions:has(button.videoAction),
+#allUsers .personRow>.personActions:has(button.videoAction){
+ flex:0 0 clamp(180px,38vw,240px)!important;
+ width:clamp(180px,38vw,240px)!important;
+ min-width:clamp(180px,38vw,240px)!important;
+ grid-template-columns:repeat(3,minmax(0,1fr))!important;
+ gap:0!important;
+ justify-content:stretch!important;
+ justify-items:center!important;
+ margin-left:auto!important;
+}
+#contacts .personRow>.personActions:has(button.videoAction) button,
+#allUsers .personRow>.personActions:has(button.videoAction) button{
+ width:42px!important;min-width:42px!important;height:42px!important;
+}
+@media(max-width:380px){
+ #contacts .personRow>.personActions:has(button.videoAction),
+ #allUsers .personRow>.personActions:has(button.videoAction){
+  flex-basis:174px!important;width:174px!important;min-width:174px!important;
+ }
+}
 </style>
 <div id="videoCall"><div class="videoBox"><h2 id="videoTitle">ვიდეოზარი</h2><div id="videoStage"><div id="callWaitingVisual" aria-hidden="true"><div class="goldOrbit orbitOne"></div><div class="goldOrbit orbitTwo"></div><div class="goldOrbit orbitThree"></div><div class="goldOrbitCore"></div></div><video id="remoteVideo" autoplay playsinline></video><video id="localVideo" autoplay muted playsinline></video></div><div class="videoControls"><button id="videoMute" aria-label="მიკროფონი"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3m-4 0h8"/></svg></button><button id="videoCamera" aria-label="კამერა"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3l2-2h6l2 2h3a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2Z"/><circle cx="12" cy="13" r="4"/></svg></button><button class="primary" id="videoAnswer" aria-label="პასუხი" title="პასუხი" hidden>📞</button><button class="danger" id="videoHangup" aria-label="გათიშვა" title="გათიშვა">☎</button></div></div></div>
 <script>
