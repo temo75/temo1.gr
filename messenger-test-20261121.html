@@ -2431,4 +2431,36 @@ header{
  box-shadow:0 6px 24px rgba(0,0,0,.45)!important;
 }
 </style>
+<style id="ios-video-call-edge-to-edge-fix">
+/* iPhone: force the remote camera surface to fill the entire video-call viewport. */
+#videoCall.show{
+ position:fixed!important;inset:0!important;
+ width:100vw!important;height:100vh!important;height:100dvh!important;
+ max-width:none!important;max-height:none!important;
+ margin:0!important;padding:0!important;overflow:hidden!important;
+}
+#videoCall.show>.videoBox{
+ position:absolute!important;inset:0!important;
+ width:100vw!important;height:100vh!important;height:100dvh!important;
+ min-width:100vw!important;min-height:100vh!important;min-height:100dvh!important;
+ max-width:none!important;max-height:none!important;
+ margin:0!important;padding:0!important;border:0!important;border-radius:0!important;
+ overflow:hidden!important;
+}
+#videoCall.show #videoStage{
+ position:absolute!important;inset:0!important;
+ width:100vw!important;height:100vh!important;height:100dvh!important;
+ min-width:100vw!important;min-height:100vh!important;min-height:100dvh!important;
+ max-width:none!important;max-height:none!important;
+ margin:0!important;padding:0!important;overflow:hidden!important;
+}
+#videoCall.show #remoteVideo{
+ position:absolute!important;inset:0!important;
+ display:block!important;width:100vw!important;height:100vh!important;height:100dvh!important;
+ min-width:100vw!important;min-height:100vh!important;min-height:100dvh!important;
+ max-width:none!important;max-height:none!important;
+ margin:0!important;padding:0!important;border:0!important;border-radius:0!important;
+ object-fit:cover!important;object-position:center center!important;
+}
+</style>
 </body>
