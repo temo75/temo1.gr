@@ -1710,12 +1710,15 @@ async function acceptVideo(){
  setVideoAction('hangup');
  showVideo('ვიდეოკამერა ირთვება...');
  try{
-  // Prepare camera, TURN credentials and call state at the same time.
+  // Notify the caller immediately that the recipient pressed Answer.
+  const answeringTask=call('callAnswering',{callId}).catch(e=>{console.warn('Call answering signal:',e);return null});
+  // Prepare camera, TURN credentials and call state in parallel.
   const callStateTask=activeCall.offer?Promise.resolve(activeCall):call('callGet',{callId});
   const [mediaResult,turnResult,callResult]=await Promise.allSettled([
    startMedia(),
    call('turnCredentials'),
-   callStateTask
+   callStateTask,
+   answeringTask
   ]);
   if(mediaResult.status==='rejected')throw mediaResult.reason;
   if(turnResult.status==='rejected')throw turnResult.reason;
@@ -1790,6 +1793,11 @@ function startCallPolling(){
   try{
    const c=await call('callGet',{callId:activeCall.id});
    if(c.status==='ended'){showStatus('ზარი დასრულდა');setTimeout(()=>{if($('status').textContent==='ზარი დასრულდა')showStatus('')},1500);await stopVideo(false);return}
+   if(callSide==='caller'&&c.answeringAt){
+    if(callPushTimer)clearInterval(callPushTimer);callPushTimer=null;
+    stopRingtone();
+    if(callTimeout){clearTimeout(callTimeout);callTimeout=null}
+   }
    if(!pc)return;
    if(callSide==='caller'&&c.answer){if(!callAnsweredAt)callAnsweredAt=Date.now();if(callPushTimer)clearInterval(callPushTimer);callPushTimer=null;stopRingtone();if(callTimeout){clearTimeout(callTimeout);callTimeout=null}if(!remoteReady){await pc.setRemoteDescription(c.answer);remoteReady=true}}
    await syncCandidates(c,callSide==='caller'?'callee':'caller');
