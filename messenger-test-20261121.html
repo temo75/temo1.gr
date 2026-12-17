@@ -2030,4 +2030,18 @@ setInterval(async()=>{
  new MutationObserver(drawStories).observe(contacts,{childList:true,subtree:true});drawStories();
 })();
 </script>
+<style id="messenger-remove-purple-surfaces">
+/* Remove purple container fills so the chosen wallpaper shows through. */
+.layout>section.panel,
+.layout>.panel,
+#incomingRequests,#contacts,#allUsers,
+#contacts .personRow,#allUsers .personRow,
+.personRow,.requestRow,.groupItem,.memberChip,
+#incomingRequests .requestRow{
+ background:transparent!important;
+ background-color:transparent!important;
+ background-image:none!important;
+ box-shadow:none!important;
+}
+</style>
 </body>
