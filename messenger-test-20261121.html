@@ -1894,7 +1894,9 @@ const directLog=$('directLog');let pressTimer=null,pressStart=null,lastLongPress
 let validatedToken='';let validating=false;
 async function init(){
  const activeToken=getToken();
- if(!user||!uid||!activeToken){showStatus('ჯერ TEMO1.gr-ზე შედი.');return}
+ // Render the test UI immediately; session validation must not leave a blank screen.
+ $('app').hidden=false;
+ if(!user||!uid||!activeToken){showStatus('სესია ვერ მოიძებნა — შედი TEMO1.gr-ზე და ხელახლა გახსენი მესენჯერი.');return}
  if(validating)return;
  validating=true;
  try{
