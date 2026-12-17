@@ -1360,7 +1360,7 @@ async function init(){
   if(!r.ok)throw new Error('სესია ვადაგასულია. TEMO1.gr-ზე თავიდან შედი.');
   validatedToken=activeToken;
   $('userName').textContent=user;
-  $('adminTestSwitch').hidden=String(user).trim().toUpperCase()!=='TEMO';
+  $('adminTestSwitch').hidden=false;
   $('app').hidden=false;
   showStatus('');
   call('avatarGet').then(ownPhoto=>applyOwnHeaderAvatar(ownPhoto.avatarUrl||'')).catch(e=>console.warn('Avatar load:',e));
