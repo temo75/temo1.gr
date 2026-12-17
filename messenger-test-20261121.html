@@ -2374,4 +2374,11 @@ header{
 #allUsers .personRow>span.personActions:has(button.videoAction){
  margin-right:calc(4px + 2mm)!important;
 }
+</style><style id="messenger-bell-only-shift-right-4mm">
+/* Move only the bell/notification button; leave video and chat untouched. */
+#contacts .personRow>span.personActions:has(button.videoAction)>button.adminSoundAction,
+#allUsers .personRow>span.personActions:has(button.videoAction)>button.adminSoundAction{
+ position:relative!important;
+ left:4mm!important;
+}
 </style></body>
