@@ -491,6 +491,18 @@ export default {
           calls.sort((a,b)=>Number(b.createdAt||0)-Number(a.createdAt||0));
           return respond(calls.slice(0,5),200);
         }
+        if (op === "callAnswering") {
+          const callId = String(input.callId||"");
+          if (!validId(callId)) return respond({error:"Invalid call"},400);
+          const path = "messenger/calls/"+callId;
+          const item = await firebaseRequest(env,path,"GET");
+          if (!item || item.targetId!==claims.sub) return respond({error:"Call not found"},404);
+          if (item.status!=="ringing") return respond({error:"Call is no longer active"},404);
+          if (!item.answeringAt) {
+            await firebaseRequest(env,path,"PATCH",{answeringAt:Date.now()});
+          }
+          return respond({ok:true},200);
+        }
         if (op === "callGet") {
           const callId = String(input.callId||"");
           if (!validId(callId)) return respond({error:"Invalid call"},400);
