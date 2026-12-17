@@ -1482,5 +1482,13 @@ setInterval(async()=>{
  object-fit:cover!important;object-position:center center!important;
 }
 </style>
+
+<style id="ios-video-stable-layout-fix">
+/* Keep the received camera full-screen before and after iOS fires "playing". */
+#videoCall.show #videoStage{position:absolute!important;inset:0!important;width:100vw!important;height:100vh!important;height:100dvh!important;min-width:100vw!important;min-height:100vh!important;max-width:none!important;max-height:none!important;margin:0!important;padding:0!important;overflow:hidden!important;background:#000!important}
+#videoCall.show #videoStage video#remoteVideo{position:absolute!important;inset:0!important;display:block!important;width:100vw!important;height:100vh!important;height:100dvh!important;min-width:100vw!important;min-height:100vh!important;max-width:none!important;max-height:none!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;object-fit:cover!important;object-position:center center!important;background:#000!important;z-index:1!important}
+#videoCall.show #videoStage video#localVideo{position:absolute!important;z-index:4!important;top:calc(120px + env(safe-area-inset-top))!important;right:16px!important;left:auto!important;bottom:auto!important;width:29vw!important;max-width:148px!important;min-width:94px!important;height:auto!important;aspect-ratio:3/4!important;object-fit:cover!important;border:2px solid rgba(255,255,255,.85)!important;border-radius:18px!important;box-shadow:0 6px 24px rgba(0,0,0,.45)!important}
+#videoCall.show #videoStage.remote-live video#remoteVideo{position:absolute!important;inset:0!important;width:100vw!important;height:100vh!important;height:100dvh!important;min-width:100vw!important;min-height:100vh!important;min-height:100dvh!important;max-width:none!important;max-height:none!important}
+</style>
 </body>
 </html>
