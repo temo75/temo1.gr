@@ -1441,6 +1441,7 @@ $('directText').addEventListener('blur',stopDirectTyping);
 $('profileVideo').onclick=beginVideo;
 let activeCall=null,pc=null,localStream=null,callPoll=null,callPushTimer=null,callPushBusy=false,callTimeout=null,incomingPoll=null,incomingCheckBusy=false,callSide='',seenCandidates=new Set(),remoteReady=false,callStartedAt=0,callAnsweredAt=0,callRecordSaved=false;
 let ringAudio=null,ringOscillator=null,ringGain=null,ringTimer=null,ringPulse=false;
+let ringGeneration=0;
 let signatureNodes=[],signatureTimer=null;
 function unlockRingAudio(){
  try{
@@ -1452,38 +1453,46 @@ function unlockRingAudio(){
 }
 ['pointerdown','touchstart','click','keydown'].forEach(type=>document.addEventListener(type,unlockRingAudio,{passive:true}));
 async function startRingtone(){
+ const generation=++ringGeneration;
  try{
   unlockRingAudio();
-  if(!ringAudio||ringOscillator)return;
+  if(!ringAudio||ringOscillator||!activeCall||callSide!=='callee')return;
   if(ringAudio.state==='suspended')await ringAudio.resume();
+  // An answer/stop may happen while AudioContext.resume() is pending.
+  if(generation!==ringGeneration||!activeCall||callSide!=='callee')return;
   if(ringAudio.state!=='running')return;
-  ringOscillator=ringAudio.createOscillator();
-  ringGain=ringAudio.createGain();
-  ringOscillator.type='sine';
-  ringOscillator.frequency.value=440;
-  ringGain.gain.value=0;
-  ringOscillator.connect(ringGain);ringGain.connect(ringAudio.destination);
-  ringOscillator.start();
+  const oscillator=ringAudio.createOscillator();
+  const gain=ringAudio.createGain();
+  ringOscillator=oscillator;ringGain=gain;
+  oscillator.type='sine';
+  oscillator.frequency.value=440;
+  gain.gain.value=0;
+  oscillator.connect(gain);gain.connect(ringAudio.destination);
+  oscillator.start();
   const ringPattern=()=>{
-   if(!ringGain||!ringAudio)return;
+   if(generation!==ringGeneration||ringOscillator!==oscillator||ringGain!==gain||!activeCall||callSide!=='callee')return;
    const now=ringAudio.currentTime;
-   ringGain.gain.cancelScheduledValues(now);
-   ringGain.gain.setValueAtTime(0,now);
-   ringGain.gain.setValueAtTime(0.18,now+0.03);
-   ringGain.gain.setValueAtTime(0,now+0.28);
-   ringGain.gain.setValueAtTime(0.18,now+0.48);
-   ringGain.gain.setValueAtTime(0,now+0.78);
+   gain.gain.cancelScheduledValues(now);
+   gain.gain.setValueAtTime(0,now);
+   gain.gain.setValueAtTime(0.18,now+0.03);
+   gain.gain.setValueAtTime(0,now+0.28);
+   gain.gain.setValueAtTime(0.18,now+0.48);
+   gain.gain.setValueAtTime(0,now+0.78);
   };
   ringPattern();
   ringTimer=setInterval(ringPattern,1200);
  }catch(e){console.warn('Ringtone start:',e)}
 }
 function stopRingtone(){
+ // Invalidate any ringtone start still waiting for AudioContext.resume().
+ ringGeneration++;
  if(ringTimer){clearInterval(ringTimer);ringTimer=null}
  if(signatureTimer){clearInterval(signatureTimer);signatureTimer=null}
  signatureNodes.forEach(node=>{try{node.stop()}catch(e){}try{node.disconnect()}catch(e){}});
  signatureNodes=[];
- if(ringGain&&ringAudio)try{ringGain.gain.setTargetAtTime(0,ringAudio.currentTime,0.03)}catch(e){}
+ if(ringGain&&ringAudio){
+  try{const now=ringAudio.currentTime;ringGain.gain.cancelScheduledValues(now);ringGain.gain.setValueAtTime(0,now)}catch(e){}
+ }
  if(ringOscillator){try{ringOscillator.stop()}catch(e){}try{ringOscillator.disconnect()}catch(e){}}
  ringOscillator=null;ringGain=null;ringPulse=false;
 }
