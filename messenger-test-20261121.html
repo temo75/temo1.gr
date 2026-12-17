@@ -913,11 +913,10 @@ function applyMessengerTheme(name){
  const t=messengerThemes[name]||messengerThemes.ocean,root=document.documentElement;
  root.style.setProperty('--bg',t.bg);root.style.setProperty('--panel',t.panel);root.style.setProperty('--panel2',t.panel2);root.style.setProperty('--line',t.line);root.style.setProperty('--blue',t.blue);root.style.setProperty('--theme-glow',t.glow||t.blue);root.style.setProperty('--theme-shadow',t.shadow||'#000000');
  root.style.setProperty('--theme-incoming',t.incoming);root.style.setProperty('--theme-outgoing',t.outgoing);root.dataset.messengerTheme=name;
+ const image3d=({aurora:'https://basepic.com/EGyPmL3f',crystal:'https://basepic.com/dWdAEQ2G',nebula:'https://basepic.com/WiRtJkwU',liquidGold:'assets/3d-liquid-gold.jpg'})[name];
  const pageImage=image3d?`linear-gradient(#0003,#0003),url('${image3d}')`:t.bg;
  root.style.setProperty('--theme-page-image',pageImage);
  root.style.setProperty('--theme-panel-image',image3d?`linear-gradient(#0005,#0005),url('${image3d}')`:`linear-gradient(145deg,${t.panel},${t.panel2})`);
-
- const image3d=({aurora:'https://basepic.com/EGyPmL3f',crystal:'https://basepic.com/dWdAEQ2G',nebula:'https://basepic.com/WiRtJkwU',liquidGold:'assets/3d-liquid-gold.jpg'})[name];
  document.body.style.background=t.bg;document.body.style.backgroundImage=image3d?`linear-gradient(#0003,#0003),url('${image3d}')`:t.bg;document.body.style.backgroundSize='cover';document.body.style.backgroundPosition='center';document.body.style.backgroundAttachment='fixed';
  const chatPanel=$('profilePanel');if(chatPanel){chatPanel.style.background=image3d?`linear-gradient(#0005,#0005),url('${image3d}')`:t.bg;chatPanel.style.backgroundSize='cover';chatPanel.style.backgroundPosition='center';chatPanel.style.backgroundAttachment='fixed';}
  document.querySelectorAll('.msg').forEach(x=>x.style.borderColor=t.incoming);document.querySelectorAll('.msg.mine').forEach(x=>x.style.borderColor=t.outgoing);
