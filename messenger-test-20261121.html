@@ -1439,7 +1439,7 @@ $('directText').addEventListener('focus',()=>{$('directText').closest('.sendRow'
 $('directText').addEventListener('input',()=>{const el=$('directText');el.style.height='auto';el.style.height=Math.min(el.scrollHeight,window.innerHeight*.30)+'px';if(document.activeElement===el)el.closest('.sendRow')?.classList.add('composer-compact')});$('directText').addEventListener('input',()=>{if($('directText').value.trim())scheduleDirectTyping();else stopDirectTyping()});
 $('directText').addEventListener('blur',stopDirectTyping);
 $('profileVideo').onclick=beginVideo;
-let activeCall=null,pc=null,localStream=null,callPoll=null,callPushTimer=null,callPushBusy=false,callTimeout=null,incomingPoll=null,incomingCheckBusy=false,callSide='',seenCandidates=new Set(),remoteReady=false,callStartedAt=0,callAnsweredAt=0,callRecordSaved=false;
+let activeCall=null,pc=null,localStream=null,callPoll=null,callPushTimer=null,callPushBusy=false,callTimeout=null,incomingPoll=null,incomingCheckBusy=false,callSide='',seenCandidates=new Set(),remoteReady=false,callStartedAt=0,callAnsweredAt=0,callRecordSaved=false,acceptingCall=false;
 let ringAudio=null,ringOscillator=null,ringGain=null,ringTimer=null,ringPulse=false;
 let ringGeneration=0;
 let signatureNodes=[],signatureTimer=null;
@@ -1484,7 +1484,7 @@ async function startRingtone(){
  }catch(e){console.warn('Ringtone start:',e)}
 }
 function stopRingtone(){
- // Invalidate any ringtone start still waiting for AudioContext.resume().
+ // Invalidate pending starts and stop every local ringtone/signature sound immediately.
  ringGeneration++;
  if(ringTimer){clearInterval(ringTimer);ringTimer=null}
  if(signatureTimer){clearInterval(signatureTimer);signatureTimer=null}
@@ -1495,6 +1495,8 @@ function stopRingtone(){
  }
  if(ringOscillator){try{ringOscillator.stop()}catch(e){}try{ringOscillator.disconnect()}catch(e){}}
  ringOscillator=null;ringGain=null;ringPulse=false;
+ // Suspend the ringtone-only AudioContext so already scheduled tones cannot leak through.
+ if(ringAudio&&ringAudio.state==='running')ringAudio.suspend().catch(()=>{});
 }
 function startOutgoingSignature(){
  try{
@@ -1534,8 +1536,9 @@ function startOutgoingSignature(){
  }catch(e){console.warn('TEMO signature sound:',e)}
 }
 const videoBox=$('videoCall'),remoteVideo=$('remoteVideo'),localVideo=$('localVideo'),videoStage=$('videoStage');
-function showVideo(title){$('videoTitle').textContent=title;localVideo.style.removeProperty('left');localVideo.style.removeProperty('right');localVideo.style.removeProperty('top');videoStage.classList.remove('remote-live');videoBox.classList.add('show')}
-remoteVideo.addEventListener('playing',()=>videoStage.classList.add('remote-live'));
+function showVideo(title){$('videoTitle').textContent=title;localVideo.style.removeProperty('left');localVideo.style.removeProperty('right');localVideo.style.removeProperty('top');videoStage.classList.remove('remote-live','local-preview-live');videoBox.classList.add('show')}
+localVideo.addEventListener('playing',()=>{if(activeCall&&callSide==='callee'&&!videoStage.classList.contains('remote-live'))videoStage.classList.add('local-preview-live')});
+remoteVideo.addEventListener('playing',()=>{videoStage.classList.remove('local-preview-live');videoStage.classList.add('remote-live')});
 remoteVideo.addEventListener('emptied',()=>videoStage.classList.remove('remote-live'));
 let activeCameraFacing='user',cameraSwitchBusy=false,lastPreviewTap=0;
 async function startMedia(){
@@ -1674,7 +1677,7 @@ function stopVideo(end=true){
  if(videoQualityTimer){clearInterval(videoQualityTimer);videoQualityTimer=null}videoQualityLevel='';videoQualityBusy=false;
  if(pc){pc.close();pc=null}
  if(localStream){localStream.getTracks().forEach(t=>t.stop());localStream=null}
- remoteVideo.srcObject=null;localVideo.srcObject=null;activeCall=null;callSide='';seenCandidates.clear();remoteReady=false;
+ remoteVideo.srcObject=null;localVideo.srcObject=null;videoStage.classList.remove('remote-live','local-preview-live');activeCall=null;callSide='';seenCandidates.clear();remoteReady=false;acceptingCall=false;
  videoBox.classList.remove('show');setVideoAction('hangup');
  const callNotice=$('status').textContent;if(/ზარი დასრულდა|მეორე მხარის ვიდეო|ვიდეოკავშირის პრობლემა|ICE:/.test(callNotice))showStatus('');
  const backgroundTasks=[];
@@ -1699,10 +1702,14 @@ async function sendOffer(){
  await call('callSet',{callId,field:'offer',value:peer.localDescription.toJSON()});
 }
 async function acceptVideo(){
- if(!activeCall)return;
+ if(!activeCall||acceptingCall)return;
+ acceptingCall=true;
+ const callId=activeCall.id;
+ // Stop local ringback before any asynchronous work and show the camera preview immediately.
  stopRingtone();closeVideoCallPush();
+ setVideoAction('hangup');
+ showVideo('ვიდეოკამერა ირთვება...');
  try{
-  const callId=activeCall.id;
   // Prepare camera, TURN credentials and call state at the same time.
   const callStateTask=activeCall.offer?Promise.resolve(activeCall):call('callGet',{callId});
   const [mediaResult,turnResult,callResult]=await Promise.allSettled([
@@ -1738,6 +1745,7 @@ async function acceptVideo(){
   callSide='callee';setVideoAction('hangup');showVideo('ვიდეოზარი — '+(activeCall.callerName||'მომხმარებელი'));
   startCallPolling();
  }catch(e){showStatus(e.message||'ზარზე პასუხი ვერ მოხერხდა');await stopVideo()}
+ finally{acceptingCall=false}
 }
 async function sendVideoCallPush(repeat=false){
  if(!activeCall||callSide!=='caller'||callAnsweredAt)return;
@@ -2402,4 +2410,25 @@ header{
 </style><style id="remove-header-temo-circle-logo-only">
 /* Remove only the circular TEMO label before MESSENGER. */
 .brand:before{content:none!important;display:none!important}
-</style></body>
+</style><style id="incoming-answer-fullscreen-camera-preview">
+/* On answer, show the answering camera full-screen immediately; switch to remote video when it arrives. */
+#videoCall #videoStage.local-preview-live #callWaitingVisual{
+ opacity:0!important;visibility:hidden!important;pointer-events:none!important;
+}
+#videoCall #videoStage.local-preview-live #localVideo{
+ position:absolute!important;inset:0!important;z-index:2!important;
+ display:block!important;width:100%!important;height:100%!important;
+ min-width:0!important;max-width:none!important;aspect-ratio:auto!important;
+ object-fit:cover!important;border:0!important;border-radius:0!important;
+ box-shadow:none!important;right:auto!important;bottom:auto!important;top:0!important;left:0!important;
+}
+#videoCall #videoStage.remote-live #localVideo{
+ position:absolute!important;z-index:4!important;right:16px!important;left:auto!important;
+ top:calc(120px + env(safe-area-inset-top))!important;bottom:auto!important;
+ width:29vw!important;max-width:148px!important;min-width:94px!important;
+ height:auto!important;aspect-ratio:3/4!important;object-fit:cover!important;
+ border:2px solid rgba(255,255,255,.85)!important;border-radius:18px!important;
+ box-shadow:0 6px 24px rgba(0,0,0,.45)!important;
+}
+</style>
+</body>
