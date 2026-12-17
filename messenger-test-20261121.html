@@ -699,6 +699,26 @@ header{min-height:68px;padding:12px 2px 14px!important;gap:10px!important;border
  #contacts .personActions button.videoAction,#contacts .personActions button.chatAction,#contacts .personActions button.adminSoundAction{width:36px!important;min-width:36px!important}
 }
 </style>
+<style id="messenger-theme-live-fix">
+:root{--theme-incoming:#e51d35;--theme-outgoing:#08bce9}
+body{background:var(--bg)!important;color:var(--text,#eef7f7)}
+.app,.panel,#profilePanel,.personRow,.groupItem,.memberChip,.chatHead,.modalBox,
+#incomingRequests,#contacts,#allUsers,.requestRow,.empty,.memberList{
+ background:linear-gradient(145deg,var(--panel),var(--panel2))!important;
+ border-color:var(--line)!important;
+}
+button:not(.themeChoice),input,textarea,.sendRow{
+ border-color:var(--line);
+}
+button:not(.themeChoice){--button-accent:var(--blue)}
+button.primary{background:var(--blue)!important;border-color:var(--blue)!important;color:#fff!important}
+.personRow,.groupItem,.memberChip{color:var(--text,#eef7f7)}
+.msg{border-color:var(--theme-incoming)!important}
+.msg.mine{border-color:var(--theme-outgoing)!important}
+.msg a,.personName,.brand span{color:var(--blue)}
+.themeChoice{background:#202a32!important}
+#messengerThemePicker{background:color-mix(in srgb,var(--panel) 94%,#000)!important}
+</style>
 </head>
 <body>
 <div class="app" id="app" hidden>
@@ -874,6 +894,7 @@ const messengerThemePicker=$('messengerThemePicker');
 function applyMessengerTheme(name){
  const t=messengerThemes[name]||messengerThemes.ocean,root=document.documentElement;
  root.style.setProperty('--bg',t.bg);root.style.setProperty('--panel',t.panel);root.style.setProperty('--panel2',t.panel2);root.style.setProperty('--line',t.line);root.style.setProperty('--blue',t.blue);root.style.setProperty('--theme-glow',t.glow||t.blue);root.style.setProperty('--theme-shadow',t.shadow||'#000000');
+ root.style.setProperty('--theme-incoming',t.incoming);root.style.setProperty('--theme-outgoing',t.outgoing);root.dataset.messengerTheme=name;
  const image3d=({aurora:'https://basepic.com/EGyPmL3f',crystal:'https://basepic.com/dWdAEQ2G',nebula:'https://basepic.com/WiRtJkwU',liquidGold:'assets/3d-liquid-gold.jpg'})[name];
  document.body.style.background=t.bg;document.body.style.backgroundImage=image3d?`linear-gradient(#0003,#0003),url('${image3d}')`:t.bg;document.body.style.backgroundSize='cover';document.body.style.backgroundPosition='center';document.body.style.backgroundAttachment='fixed';
  const chatPanel=$('profilePanel');if(chatPanel){chatPanel.style.background=image3d?`linear-gradient(#0005,#0005),url('${image3d}')`:t.bg;chatPanel.style.backgroundSize='cover';chatPanel.style.backgroundPosition='center';chatPanel.style.backgroundAttachment='fixed';}
@@ -888,7 +909,13 @@ document.addEventListener('click',e=>{if(!e.target.closest('.messengerTopMenu'))
 $('messengerLogout').addEventListener('click',()=>{['temoFirebaseBridgeSession','temoWorkTrackerUser','temoWorkTrackerUserId','temoWorkTrackerAuthorized'].forEach(k=>localStorage.removeItem(k));location.replace('/messenger-login.html')});
  $('adminTestSwitch').onclick=()=>{location.href='./messenger-test-20261121.html'};
 $('closeMessengerThemePicker').onclick=closeMessengerThemes;
-document.querySelectorAll('#messengerThemeGrid .themeChoice').forEach(b=>b.onclick=()=>{applyMessengerTheme(b.dataset.theme);closeMessengerThemes()});
+$('messengerThemeGrid').addEventListener('click',e=>{
+ const choice=e.target.closest('.themeChoice');
+ if(!choice||!messengerThemes[choice.dataset.theme])return;
+ e.preventDefault();e.stopPropagation();
+ applyMessengerTheme(choice.dataset.theme);
+ closeMessengerThemes();
+});
 applyMessengerTheme(localStorage.getItem('temoMessengerTheme')||'ocean');
 let modalAction=null;
 
