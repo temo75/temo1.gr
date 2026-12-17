@@ -737,6 +737,29 @@ button.danger{background:#71303a!important}
 #messengerThemePicker{background:color-mix(in srgb,var(--panel) 95%,#000)!important}
 .themeChoice{background:var(--panel2)!important;border-color:var(--line)!important}
 .themeChoice.active{outline:2px solid var(--blue)!important;box-shadow:0 0 16px var(--blue)!important}
+</style><style id="messenger-theme-unify-surfaces">
+/* One selected palette across the complete Messenger screen. */
+html,body{background:var(--theme-page-image,var(--bg))!important;background-size:cover!important;background-position:center!important;background-attachment:fixed!important;color:var(--text,#f2f7fb)!important}
+header{background:var(--panel)!important;border-bottom-color:var(--line)!important}
+.brand,.brand span,.user{color:var(--text,#f2f7fb)!important;text-shadow:none!important}
+#contacts .personRow,#allUsers .personRow,.personRow{
+ background:var(--panel2)!important;
+ background-image:none!important;
+ border:1px solid var(--line)!important;
+ box-shadow:0 4px 14px #0005!important;
+ color:var(--text,#f2f7fb)!important
+}
+.personName{color:var(--text,#f2f7fb)!important}
+.personName .personAvatar{border-color:var(--blue)!important;box-shadow:0 0 0 2px color-mix(in srgb,var(--blue) 20%,transparent)!important}
+.personName .presenceDot{border-color:var(--panel2)!important}
+#searchUsers,input:not([type=file]),textarea,.sendRow textarea{
+ background:var(--panel)!important;color:var(--text,#f2f7fb)!important;border-color:var(--line)!important
+}
+.usersBack button,.personActions button,.personActions button.videoAction,.personActions button.chatAction,.personActions button.adminSoundAction{
+ background:var(--panel)!important;color:var(--text,#f2f7fb)!important;border-color:var(--line)!important;box-shadow:none!important
+}
+button.primary{background:var(--blue)!important;border-color:var(--blue)!important;color:#fff!important}
+.layout>section.panel:first-child,.layout>.panel:first-child{background:transparent!important}
 </style></head>
 <body>
 <div class="app" id="app" hidden>
