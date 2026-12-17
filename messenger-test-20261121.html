@@ -2316,4 +2316,57 @@ header{
  }
 }
 </style>
-</body>
+<style id="messenger-action-buttons-flex-final">
+/* Final compact flex row: no grid placement, no overlap, shifted slightly left. */
+#contacts .personRow>span.personActions:has(button.videoAction),
+#allUsers .personRow>span.personActions:has(button.videoAction){
+ display:flex!important;
+ position:relative!important;
+ flex-direction:row!important;
+ flex-wrap:nowrap!important;
+ justify-content:flex-end!important;
+ align-items:center!important;
+ gap:8px!important;
+ width:146px!important;
+ min-width:146px!important;
+ max-width:146px!important;
+ flex:0 0 146px!important;
+ margin-left:auto!important;
+ margin-right:4px!important;
+ padding:0!important;
+ box-sizing:border-box!important;
+ grid-template-columns:none!important;
+ grid-template-rows:none!important;
+ grid-auto-flow:unset!important;
+}
+#contacts .personRow>span.personActions:has(button.videoAction)>button,
+#allUsers .personRow>span.personActions:has(button.videoAction)>button{
+ display:grid!important;
+ position:static!important;
+ inset:auto!important;
+ float:none!important;
+ order:0!important;
+ flex:0 0 43px!important;
+ width:43px!important;
+ min-width:43px!important;
+ max-width:43px!important;
+ height:42px!important;
+ min-height:42px!important;
+ max-height:42px!important;
+ margin:0!important;
+ padding:0!important;
+ transform:none!important;
+ box-sizing:border-box!important;
+ place-items:center!important;
+ grid-column:auto!important;
+ grid-row:auto!important;
+}
+#contacts .personRow>span.personActions:has(button.videoAction)>button.videoAction,
+#allUsers .personRow>span.personActions:has(button.videoAction)>button.videoAction{order:1!important}
+#contacts .personRow>span.personActions:has(button.videoAction)>button.chatAction,
+#allUsers .personRow>span.personActions:has(button.videoAction)>button.chatAction{order:2!important}
+#contacts .personRow>span.personActions:has(button.videoAction)>button.adminSoundAction,
+#allUsers .personRow>span.personActions:has(button.videoAction)>button.adminSoundAction{order:3!important}
+#contacts .personRow>span.personActions:has(button.videoAction)>button svg,
+#allUsers .personRow>span.personActions:has(button.videoAction)>button svg{width:23px!important;height:23px!important}
+</style></body>
