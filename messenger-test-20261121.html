@@ -2144,4 +2144,55 @@ header{
  }
 }
 </style>
+<style id="messenger-actions-single-row-right-anchored">
+/* One compact row: video | chat | bell, with the bell anchored at the far right. */
+#contacts .personRow>.personActions:has(>button.videoAction),
+#allUsers .personRow>.personActions:has(>button.videoAction){
+ display:flex!important;
+ flex-direction:row!important;
+ flex-wrap:nowrap!important;
+ align-items:center!important;
+ justify-content:flex-end!important;
+ gap:8px!important;
+ width:auto!important;
+ min-width:0!important;
+ max-width:none!important;
+ flex:0 0 auto!important;
+ margin-left:auto!important;
+ padding:0!important;
+}
+#contacts .personRow>.personActions:has(>button.videoAction)>button,
+#allUsers .personRow>.personActions:has(>button.videoAction)>button{
+ position:static!important;
+ inset:auto!important;
+ order:0!important;
+ flex:0 0 48px!important;
+ width:48px!important;
+ min-width:48px!important;
+ max-width:48px!important;
+ height:44px!important;
+ min-height:44px!important;
+ max-height:44px!important;
+ margin:0!important;
+ padding:0!important;
+ transform:none!important;
+ display:grid!important;
+ place-items:center!important;
+ box-sizing:border-box!important;
+}
+#contacts .personRow>.personActions:has(>button.videoAction)>button.videoAction,
+#allUsers .personRow>.personActions:has(>button.videoAction)>button.videoAction{order:1!important}
+#contacts .personRow>.personActions:has(>button.videoAction)>button.chatAction,
+#allUsers .personRow>.personActions:has(>button.videoAction)>button.chatAction{order:2!important}
+#contacts .personRow>.personActions:has(>button.videoAction)>button.adminSoundAction,
+#allUsers .personRow>.personActions:has(>button.videoAction)>button.adminSoundAction{order:3!important}
+#contacts .personRow>.personActions:has(>button.videoAction)>button svg,
+#allUsers .personRow>.personActions:has(>button.videoAction)>button svg{width:24px!important;height:24px!important}
+@media(max-width:380px){
+ #contacts .personRow>.personActions:has(>button.videoAction),
+ #allUsers .personRow>.personActions:has(>button.videoAction){gap:5px!important}
+ #contacts .personRow>.personActions:has(>button.videoAction)>button,
+ #allUsers .personRow>.personActions:has(>button.videoAction)>button{flex-basis:42px!important;width:42px!important;min-width:42px!important;max-width:42px!important;height:40px!important;min-height:40px!important}
+}
+</style>
 </body>
