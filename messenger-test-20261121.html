@@ -2195,4 +2195,68 @@ header{
  #allUsers .personRow>.personActions:has(>button.videoAction)>button{flex-basis:42px!important;width:42px!important;min-width:42px!important;max-width:42px!important;height:40px!important;min-height:40px!important}
 }
 </style>
+<style id="messenger-action-buttons-final-no-overlap">
+/* Final override: reserve three real grid cells so none of the controls can overlap. */
+#contacts .personRow>span.personActions:has(button.videoAction),
+#allUsers .personRow>span.personActions:has(button.videoAction){
+ display:grid!important;
+ grid-template-columns:repeat(3,46px)!important;
+ grid-template-rows:44px!important;
+ grid-auto-flow:column!important;
+ column-gap:7px!important;
+ row-gap:0!important;
+ width:152px!important;
+ min-width:152px!important;
+ max-width:152px!important;
+ flex:0 0 152px!important;
+ justify-content:end!important;
+ justify-items:stretch!important;
+ align-items:center!important;
+ margin-left:auto!important;
+ padding:0!important;
+ box-sizing:border-box!important;
+}
+#contacts .personRow>span.personActions:has(button.videoAction)>button,
+#allUsers .personRow>span.personActions:has(button.videoAction)>button{
+ position:relative!important;
+ inset:auto!important;
+ float:none!important;
+ display:grid!important;
+ grid-column:auto!important;
+ grid-row:1!important;
+ width:46px!important;
+ min-width:46px!important;
+ max-width:46px!important;
+ height:42px!important;
+ min-height:42px!important;
+ max-height:42px!important;
+ flex:none!important;
+ margin:0!important;
+ padding:0!important;
+ transform:none!important;
+ box-sizing:border-box!important;
+ justify-self:stretch!important;
+ align-self:center!important;
+}
+#contacts .personRow>span.personActions:has(button.videoAction)>button.videoAction,
+#allUsers .personRow>span.personActions:has(button.videoAction)>button.videoAction{grid-column:1!important}
+#contacts .personRow>span.personActions:has(button.videoAction)>button.chatAction,
+#allUsers .personRow>span.personActions:has(button.videoAction)>button.chatAction{grid-column:2!important}
+#contacts .personRow>span.personActions:has(button.videoAction)>button.adminSoundAction,
+#allUsers .personRow>span.personActions:has(button.videoAction)>button.adminSoundAction{grid-column:3!important}
+#contacts .personRow>span.personActions:has(button.videoAction)>button svg,
+#allUsers .personRow>span.personActions:has(button.videoAction)>button svg{width:23px!important;height:23px!important}
+@media(max-width:380px){
+ #contacts .personRow>span.personActions:has(button.videoAction),
+ #allUsers .personRow>span.personActions:has(button.videoAction){
+  grid-template-columns:repeat(3,40px)!important;
+  width:134px!important;min-width:134px!important;max-width:134px!important;flex-basis:134px!important;
+  column-gap:7px!important;
+ }
+ #contacts .personRow>span.personActions:has(button.videoAction)>button,
+ #allUsers .personRow>span.personActions:has(button.videoAction)>button{
+  width:40px!important;min-width:40px!important;max-width:40px!important;height:40px!important;min-height:40px!important;
+ }
+}
+</style>
 </body>
