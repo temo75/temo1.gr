@@ -2097,4 +2097,51 @@ header{
  font-size:15px!important;
 }
 .temoClassicSearch svg{width:20px!important;height:20px!important;min-width:20px!important}
-</style></body>
+</style><style id="messenger-action-buttons-even-spacing">
+/* Align video, chat and call controls as one compact, evenly spaced group. */
+#contacts .personRow>.personActions:has(button.videoAction),
+#allUsers .personRow>.personActions:has(button.videoAction){
+ display:grid!important;
+ grid-template-columns:repeat(3,46px)!important;
+ grid-auto-flow:column!important;
+ gap:7px!important;
+ width:152px!important;
+ min-width:152px!important;
+ max-width:152px!important;
+ flex:0 0 152px!important;
+ margin-left:auto!important;
+ padding:0!important;
+ justify-content:center!important;
+ justify-items:center!important;
+ align-items:center!important;
+}
+#contacts .personRow>.personActions:has(button.videoAction) button,
+#allUsers .personRow>.personActions:has(button.videoAction) button{
+ position:static!important;
+ transform:none!important;
+ width:46px!important;
+ min-width:46px!important;
+ max-width:46px!important;
+ height:42px!important;
+ min-height:42px!important;
+ margin:0!important;
+ padding:0!important;
+ justify-self:center!important;
+}
+#contacts .personRow>.personActions:has(button.videoAction) button svg,
+#allUsers .personRow>.personActions:has(button.videoAction) button svg{
+ width:23px!important;height:23px!important;
+}
+@media(max-width:380px){
+ #contacts .personRow>.personActions:has(button.videoAction),
+ #allUsers .personRow>.personActions:has(button.videoAction){
+  grid-template-columns:repeat(3,40px)!important;
+  width:134px!important;min-width:134px!important;max-width:134px!important;flex-basis:134px!important;gap:7px!important;
+ }
+ #contacts .personRow>.personActions:has(button.videoAction) button,
+ #allUsers .personRow>.personActions:has(button.videoAction) button{
+  width:40px!important;min-width:40px!important;max-width:40px!important;height:39px!important;min-height:39px!important;
+ }
+}
+</style>
+</body>
