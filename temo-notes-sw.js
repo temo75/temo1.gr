@@ -1,3 +1,9 @@
+// TEMO_PWA_FETCH_V1: network-first pass-through; existing push behavior remains unchanged.
+self.addEventListener('fetch', event => {
+  if (event.request.method !== 'GET') return;
+  event.respondWith(fetch(event.request));
+});
+
 self.addEventListener('install', event => {
   self.skipWaiting();
 });
