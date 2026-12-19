@@ -2038,12 +2038,13 @@ setInterval(async()=>{
  let lastSignature='';
  const drawStories=()=>{
   const rows=[...contacts.querySelectorAll('.personRow')].filter(row=>!row.hidden);
-  const signature=rows.map(r=>r.querySelector('.personName')?.dataset.profile+':'+(r.querySelector('.personAvatar')?.getAttribute('src')||'')).join('|');
+  const signature=rows.map(r=>{const n=r.querySelector('.personName');return n?.dataset.profile+':'+(n?.querySelector('.personAvatar')?.getAttribute('src')||'')+':'+!!n?.querySelector('.presenceDot.online')}).join('|');
   if(signature===lastSignature)return;lastSignature=signature;
   stories.innerHTML='<div class="temoClassicStory"><div class="temoClassicStoryAdd">+</div><span>მეგობრები</span></div>'+rows.map(row=>{
    const name=row.querySelector('.personName');if(!name)return '';
    const pic=name.querySelector('.personAvatar,.personIcon');
-   const visual=pic?pic.outerHTML.replace('personAvatar','storyPic').replace('personIcon','storyPic personIcon'):'<div class="storyPic"></div>';
+   const isOnline=!!name.querySelector('.presenceDot.online');
+   const visual=pic?pic.outerHTML.replace('personAvatar','storyPic'+(isOnline?' online':'' )).replace('personIcon','storyPic personIcon'+(isOnline?' online':'')):'<div class="storyPic'+(isOnline?' online':'')+'"></div>';
    const label=name.querySelector('span')?.textContent||'';
    return '<div class="temoClassicStory" data-story-profile="'+String(name.dataset.profile||'').replace(/&/g,'&amp;').replace(/"/g,'&quot;')+'">'+visual+'<span>'+label.replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</span></div>';
   }).join('');
@@ -2052,7 +2053,7 @@ setInterval(async()=>{
    if(original)original.click();
   }));
  };
- new MutationObserver(drawStories).observe(contacts,{childList:true,subtree:true});drawStories();
+ new MutationObserver(drawStories).observe(contacts,{childList:true,subtree:true,attributes:true,attributeFilter:['class','src']});drawStories();
 })();
 </script>
 <style id="messenger-remove-purple-surfaces">
@@ -2470,5 +2471,9 @@ header{
  margin:0!important;padding:0!important;border:0!important;border-radius:0!important;
  object-fit:cover!important;object-position:center center!important;
 }
+</style>
+
+<style id="story-online-green-ring">
+.temoClassicStory .storyPic.online{border:2.5px solid #20df70!important;box-shadow:0 0 0 2px #20df7044,0 0 12px #20df7099!important}
 </style>
 </body>
