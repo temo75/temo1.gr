@@ -765,6 +765,81 @@ header{background:transparent!important;background-image:none!important;border-b
 </style>
 
 
+
+<style id="messenger-composer-test-exact-fix">
+/* Copy the test-page composer appearance over the main page.
+   Scoped to the chat composer only; all existing controls and handlers stay intact. */
+@media(max-width:680px){
+ #profilePanel.chat-open #profileChatBox .sendRow{
+  position:relative!important;display:flex!important;align-items:center!important;
+  flex-flow:row nowrap!important;gap:5px!important;
+  width:100%!important;box-sizing:border-box!important;
+  margin:0!important;padding:9px 12px calc(9px + env(safe-area-inset-bottom))!important;
+  border-radius:22px 22px 0 0!important;
+  background:#05090c!important;background-image:none!important;
+  border:1px solid rgba(80,190,225,.16)!important;border-bottom:0!important;
+  box-shadow:none!important;
+ }
+ #profilePanel.chat-open #profileChatBox .sendRow .composerRound{
+  flex:0 0 34px!important;width:34px!important;min-width:34px!important;
+  height:42px!important;min-height:42px!important;padding:0!important;
+  border:0!important;border-radius:50%!important;background:transparent!important;
+  color:#d8e3e8!important;box-shadow:none!important;font-size:25px!important;
+ }
+ #profilePanel.chat-open #profileChatBox .sendRow #cameraPick,
+ #profilePanel.chat-open #profileChatBox .sendRow #photoPick,
+ #profilePanel.chat-open #profileChatBox .sendRow #voiceRecord{
+  flex:0 0 39px!important;width:39px!important;min-width:39px!important;
+  height:42px!important;min-height:42px!important;padding:0!important;
+  border:0!important;border-radius:10px!important;background:transparent!important;
+  color:#55cfff!important;box-shadow:none!important;display:grid!important;place-items:center!important;
+ }
+ #profilePanel.chat-open #profileChatBox .sendRow .messageInputWrap{
+  position:relative!important;display:flex!important;align-items:stretch!important;
+  flex:1 1 auto!important;min-width:0!important;width:auto!important;
+ }
+ #profilePanel.chat-open #profileChatBox .sendRow textarea,
+ #profilePanel.chat-open #profileChatBox .sendRow .messageInputWrap textarea{
+  flex:1 1 80px!important;min-width:35px!important;width:100%!important;
+  height:42px!important;min-height:42px!important;max-height:30vh!important;
+  padding:8px 48px 8px 12px!important;border-radius:24px!important;
+  background:#242629!important;border:1px solid #555!important;
+  color:#fff!important;font-size:18px!important;box-shadow:none!important;
+ }
+ #profilePanel.chat-open #profileChatBox .sendRow .messageInputWrap #emojiButton{
+  position:absolute!important;right:5px!important;top:50%!important;transform:translateY(-50%)!important;
+  flex:0 0 36px!important;width:36px!important;min-width:36px!important;
+  height:36px!important;min-height:36px!important;padding:0!important;
+  border:0!important;border-radius:50%!important;background:transparent!important;
+  color:#d8e3e8!important;font-size:25px!important;box-shadow:none!important;
+  display:grid!important;place-items:center!important;
+ }
+ #profilePanel.chat-open #profileChatBox .sendRow #directSend,
+ #profilePanel.chat-open #profileChatBox .sendRow button.primary#directSend{
+  flex:0 0 38px!important;width:38px!important;min-width:38px!important;
+  height:42px!important;min-height:42px!important;padding:0!important;
+  border:0!important;border-radius:50%!important;background:transparent!important;
+  background-image:none!important;color:#fff!important;box-shadow:none!important;
+  display:grid!important;place-items:center!important;
+ }
+ #profilePanel.chat-open #profileChatBox .sendRow #directSend svg{
+  width:22px!important;height:22px!important;stroke:#fff!important;
+ }
+ #profilePanel.chat-open #profileChatBox .sendRow.composer-compact{gap:0!important}
+ #profilePanel.chat-open #profileChatBox .sendRow.composer-compact #cameraPick,
+ #profilePanel.chat-open #profileChatBox .sendRow.composer-compact #photoPick,
+ #profilePanel.chat-open #profileChatBox .sendRow.composer-compact #voiceRecord{
+  flex:0 0 0!important;width:0!important;min-width:0!important;
+  padding-left:0!important;padding-right:0!important;margin:0!important;
+  opacity:0!important;transform:translateX(-30px)!important;overflow:hidden!important;
+  pointer-events:none!important;
+ }
+ #profilePanel.chat-open #profileChatBox .sendRow.composer-compact textarea{
+  flex:1 1 auto!important;min-width:0!important;
+ }
+}
+</style>
+
 </head>
 <body>
 <div class="app" id="app" hidden>
