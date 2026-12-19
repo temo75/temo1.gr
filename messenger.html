@@ -762,7 +762,68 @@ button.primary{background:var(--blue)!important;border-color:var(--blue)!importa
 .layout>section.panel:first-child,.layout>.panel:first-child{background:transparent!important}
 </style><style id="messenger-transparent-header">
 header{background:transparent!important;background-image:none!important;border-bottom-color:var(--line)!important;box-shadow:none!important}
-</style></head>
+</style>
+<style id="temo-composer-reference-design">
+/* Only the chat message composer: match the supplied reference image. */
+@media(max-width:680px){
+ #profilePanel.chat-open #profileChatBox .sendRow{
+  display:flex!important;flex-flow:row nowrap!important;align-items:center!important;
+  gap:5px!important;width:100%!important;box-sizing:border-box!important;
+  margin:0!important;padding:10px 9px calc(10px + env(safe-area-inset-bottom,0px))!important;
+  border-radius:25px 25px 0 0!important;
+  background:#08090d!important;background-image:none!important;
+  border:1px solid rgba(95,190,220,.18)!important;border-bottom:0!important;
+  box-shadow:0 -4px 18px rgba(0,0,0,.24)!important;
+  -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
+ }
+ #profilePanel.chat-open #profileChatBox .sendRow .composerRound,
+ #profilePanel.chat-open #profileChatBox .sendRow #cameraPick,
+ #profilePanel.chat-open #profileChatBox .sendRow #photoPick,
+ #profilePanel.chat-open #profileChatBox .sendRow #voiceRecord{
+  flex:0 0 42px!important;width:42px!important;min-width:42px!important;max-width:42px!important;
+  height:48px!important;min-height:48px!important;max-height:48px!important;
+  padding:0!important;border-radius:13px!important;
+  display:grid!important;place-items:center!important;
+  background:#24182a!important;border:1px solid #39283f!important;
+  color:#58d5ff!important;box-shadow:none!important;
+ }
+ #profilePanel.chat-open #profileChatBox .sendRow .composerRound svg,
+ #profilePanel.chat-open #profileChatBox .sendRow #cameraPick svg,
+ #profilePanel.chat-open #profileChatBox .sendRow #photoPick svg,
+ #profilePanel.chat-open #profileChatBox .sendRow #voiceRecord svg{
+  width:24px!important;height:24px!important;
+ }
+ #profilePanel.chat-open #profileChatBox .sendRow .messageInputWrap{
+  flex:1 1 0!important;min-width:0!important;width:auto!important;
+ }
+ #profilePanel.chat-open #profileChatBox .sendRow .messageInputWrap textarea{
+  width:100%!important;height:48px!important;min-height:48px!important;max-height:48px!important;
+  padding:8px 43px 8px 14px!important;border-radius:26px!important;
+  background:#2b202d!important;border:1px solid #514653!important;
+  color:#f3edf4!important;font-size:17px!important;line-height:30px!important;
+  box-shadow:none!important;
+ }
+ #profilePanel.chat-open #profileChatBox .sendRow .messageInputWrap #emojiButton{
+  right:4px!important;width:36px!important;min-width:36px!important;height:36px!important;
+  min-height:36px!important;color:#e8e4ed!important;font-size:24px!important;
+ }
+ #profilePanel.chat-open #profileChatBox .sendRow #directSend{
+  flex:0 0 42px!important;width:42px!important;min-width:42px!important;max-width:42px!important;
+  height:48px!important;min-height:48px!important;max-height:48px!important;
+  padding:0!important;border:0!important;border-radius:50%!important;
+  background:transparent!important;color:#f5f4f7!important;
+  display:grid!important;place-items:center!important;box-shadow:none!important;
+ }
+ #profilePanel.chat-open #profileChatBox .sendRow #directSend svg{
+  width:31px!important;height:31px!important;
+ }
+ #profilePanel.chat-open #profileChatBox .sendRow #voiceRecord.recording{
+  background:#a51f36!important;border-color:#ff526b!important;
+ }
+}
+</style>
+
+</head>
 <body>
 <div class="app" id="app" hidden>
 <header><div class="brandBlock"><div class="brand"><span>MESSENGER</span><button type="button" id="desktopMessengerPush" class="desktopMessengerPush" aria-label="Push შეტყობინებების ჩართვა" title="Push შეტყობინებების ჩართვა">🔔</button><button type="button" class="desktopMessengerRefresh" aria-label="განახლება" title="განახლება" onclick="location.reload()">⟳</button></div><div class="user" id="userName"></div></div><div class="messengerTopMenu"><button type="button" id="messengerTopMore" aria-label="მეტი" title="მეტი">⋮</button><div id="messengerTopMenuPanel" hidden><button type="button" id="openMessengerThemes" aria-label="თემები" title="თემები">თემები</button><button type="button" id="messengerProfilePicture">პროფილის სურათი</button><button type="button" id="messengerRemoveProfilePicture">ფოტოს წაშლა</button><button type="button" id="adminTestSwitch" class="adminTestSwitch" aria-label="ტესტი" title="ტესტი" hidden>ტესტი</button><button type="button" id="messengerLogout">გამოსვლა</button></div></div></header>
