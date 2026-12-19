@@ -2511,4 +2511,21 @@ header{
 <style id="story-online-green-ring">
 .temoClassicStory .storyPic.online{border:2.5px solid #079447!important;box-shadow:0 0 0 2px #07944744,0 0 12px #07944788!important}
 </style>
+
+<style id="header-user-name-under-logo-only">
+@media(max-width:680px){
+ header .brandBlock{
+  display:grid!important;
+  grid-template-columns:64px minmax(0,1fr);
+  grid-template-rows:38px 20px;
+  column-gap:12px!important;
+  row-gap:2px!important;
+  align-items:center!important;
+ }
+ header .brand{grid-column:2;grid-row:1;align-self:center}
+ header #ownHeaderAvatar{grid-column:1;grid-row:1;width:52px!important;height:52px!important;min-width:52px!important;margin:0!important;align-self:center}
+ header #userName{grid-column:1;grid-row:2;justify-self:center;align-self:start;font-size:12px!important;line-height:16px!important;text-align:center!important;margin:0!important;padding:0!important}
+ header #userName:before{content:none!important;display:none!important}
+}
+</style>
 </body>
