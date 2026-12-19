@@ -771,6 +771,16 @@ header{background:transparent!important;background-image:none!important;border-b
  <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg>
  <input id="temoClassicSearchInput" type="search" placeholder="მეგობრების ძებნა..." autocomplete="off" aria-label="მეგობრების ძებნა">
 </div>
+<style id="messenger-search-autocomplete">
+.temoClassicSearch{position:relative}
+#temoClassicSearchResults{position:relative;z-index:1200;margin:-7px 8px 12px;border:1px solid rgba(255,255,255,.18);border-radius:14px;background:#21121b;box-shadow:0 10px 24px #0008;overflow:hidden}
+#temoClassicSearchResults[hidden]{display:none!important}
+.temoSearchResult{display:flex;align-items:center;gap:12px;width:100%;padding:10px 14px;border:0;border-bottom:1px solid rgba(255,255,255,.1);border-radius:0;background:transparent;color:#fff;text-align:left;font-size:16px}
+.temoSearchResult:last-child{border-bottom:0}
+.temoSearchAvatar{width:38px;height:38px;min-width:38px;border-radius:50%;object-fit:cover}
+.temoSearchEmpty{padding:13px 15px;color:#ddd;font-size:14px}
+#contacts .personRow[hidden],#allUsers .personRow[hidden]{display:none!important}
+</style>
 <div class="temoClassicStories" id="temoClassicStories" aria-label="მეგობრები"></div>
 
 <div class="usersBack"><button type="button" onclick="location.href='/'" aria-label="უკან დაბრუნება" title="უკან დაბრუნება"><svg viewBox="0 0 24 24" aria-hidden="true" width="25" height="25" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5m0 0 7-7m-7 7 7 7"/></svg></button></div>
@@ -2028,13 +2038,37 @@ setInterval(async()=>{
 (()=> {
  const search=document.getElementById('temoClassicSearchInput'),contacts=document.getElementById('contacts'),users=document.getElementById('allUsers'),stories=document.getElementById('temoClassicStories');
  if(!search||!contacts||!users||!stories)return;
- search.addEventListener('input',()=>{
-  const q=search.value.trim().toLocaleLowerCase();
-  [contacts,users].forEach(box=>box.querySelectorAll('.personRow').forEach(row=>{
-   const name=row.querySelector('.personName')?.textContent?.trim().toLocaleLowerCase()||'';
-   row.hidden=!!q&&!name.includes(q);
-  }));
- });
+ const wrap=search.closest('.temoClassicSearch');
+ const results=document.createElement('div');
+ results.id='temoClassicSearchResults';
+ results.hidden=true;
+ wrap.insertAdjacentElement('afterend',results);
+ const normalize=v=>String(v||'').trim().toLocaleLowerCase();
+ const updateSearch=()=>{
+  const q=normalize(search.value);
+  const rows=[...contacts.querySelectorAll('.personRow'),...users.querySelectorAll('.personRow')];
+  rows.forEach(row=>{row.hidden=!!q&&!normalize(row.querySelector('.personName span')?.textContent).includes(q)});
+  results.replaceChildren();
+  if(!q){results.hidden=true;return}
+  const matches=rows.map(row=>({row,name:row.querySelector('.personName span')?.textContent?.trim()||'',button:row.querySelector('.personName')}))
+   .filter(x=>x.button&&normalize(x.name).includes(q))
+   .sort((a,b)=>Number(normalize(b.name).startsWith(q))-Number(normalize(a.name).startsWith(q)))
+   .slice(0,8);
+  if(!matches.length){
+   const empty=document.createElement('div');empty.className='temoSearchEmpty';empty.textContent='მომხმარებელი ვერ მოიძებნა';results.append(empty);
+  }else matches.forEach(match=>{
+   const item=document.createElement('button');item.type='button';item.className='temoSearchResult';
+   const avatar=match.row.querySelector('.personAvatar,.personIcon');
+   if(avatar){const copy=avatar.cloneNode(true);copy.classList.add('temoSearchAvatar');item.append(copy)}
+   const label=document.createElement('span');label.textContent=match.name;item.append(label);
+   item.addEventListener('click',()=>{results.hidden=true;search.value='';updateSearch();match.button.click()});
+   results.append(item);
+  });
+  results.hidden=false;
+ };
+ search.addEventListener('input',updateSearch);
+ search.addEventListener('keydown',e=>{if(e.key==='Escape'){search.value='';updateSearch();search.blur()}});
+ document.addEventListener('click',e=>{if(!wrap.contains(e.target)&&!results.contains(e.target))results.hidden=true});
  let lastSignature='';
  const drawStories=()=>{
   const rows=[...contacts.querySelectorAll('.personRow')].filter(row=>!row.hidden);
@@ -2053,7 +2087,8 @@ setInterval(async()=>{
    if(original)original.click();
   }));
  };
- new MutationObserver(drawStories).observe(contacts,{childList:true,subtree:true,attributes:true,attributeFilter:['class','src']});drawStories();
+ new MutationObserver(()=>{lastSignature='';drawStories();if(search.value)updateSearch()}).observe(contacts,{childList:true,subtree:true,attributes:true,attributeFilter:['class','src']});
+ drawStories();
 })();
 </script>
 <style id="messenger-remove-purple-surfaces">
