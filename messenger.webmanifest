@@ -1,8 +1,8 @@
 {
-  "id": "/messenger.html",
+  "id": "/__apps__/temo-messenger",
   "name": "TEMO Messenger",
-  "short_name": "TEMO",
-  "start_url": "/messenger.html",
+  "short_name": "TEMO MSG",
+  "start_url": "/messenger.html?launch=temo-messenger",
   "scope": "/",
   "display": "standalone",
   "background_color": "#03060b",
