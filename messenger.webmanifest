@@ -1,7 +1,7 @@
 {
   "id": "/messenger.html",
   "name": "TEMO Messenger",
-  "short_name": "Messenger",
+  "short_name": "TEMO",
   "start_url": "/messenger.html",
   "scope": "/",
   "display": "standalone",
@@ -9,10 +9,10 @@
   "theme_color": "#061b3d",
   "icons": [
     {
-      "src": "/messenger-icon.svg?v=4",
-      "sizes": "192x192 512x512 any",
+      "src": "/messenger-icon.svg?v=5",
+      "sizes": "any",
       "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "purpose": "any"
     }
   ],
   "display_override": [
