@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<defs>
+ <radialGradient id="bg" cx="50%" cy="42%" r="65%"><stop stop-color="#15202b"/><stop offset=".72" stop-color="#05080d"/><stop offset="1" stop-color="#000"/></radialGradient>
+ <linearGradient id="silver" x2="0" y2="1"><stop stop-color="#fff"/><stop offset=".28" stop-color="#aebbc9"/><stop offset=".52" stop-color="#303b49"/><stop offset=".78" stop-color="#f8ffff"/><stop offset="1" stop-color="#68727f"/></linearGradient>
+ <linearGradient id="gold" x2="0" y2="1"><stop stop-color="#fff8b6"/><stop offset=".22" stop-color="#ffbf19"/><stop offset=".5" stop-color="#fff0a0"/><stop offset=".75" stop-color="#a65a00"/><stop offset="1" stop-color="#ffe38b"/></linearGradient>
+ <linearGradient id="blue" x2="0" y2="1"><stop stop-color="#00dfff"/><stop offset=".45" stop-color="#087cff"/><stop offset="1" stop-color="#071a9b"/></linearGradient>
+ <filter id="glow"><feGaussianBlur stdDeviation="7" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs>
+<circle cx="256" cy="256" r="241" fill="url(#bg)" stroke="url(#silver)" stroke-width="15"/>
+<circle cx="256" cy="256" r="222" fill="none" stroke="#008cff" stroke-width="5" filter="url(#glow)"/>
+<path d="M124 112H388V169H286V392H226V169H124Z" fill="url(#silver)" stroke="url(#gold)" stroke-width="9" stroke-linejoin="round"/>
+<path d="M92 250C146 162 356 155 419 226C450 261 411 300 357 316" fill="none" stroke="url(#blue)" stroke-width="14" stroke-linecap="round" filter="url(#glow)"/>
+<path d="M257 167c-50 0-91 31-91 71 0 26 18 48 45 60l-6 28 40-20c4 1 8 2 12 2 50 0 91-31 91-71s-41-70-91-70Z" fill="url(#blue)" stroke="url(#silver)" stroke-width="8"/>
+<g fill="#fff"><circle cx="225" cy="238" r="10"/><circle cx="257" cy="238" r="10"/><circle cx="289" cy="238" r="10"/></g>
+<text x="256" y="338" text-anchor="middle" font-family="Arial,sans-serif" font-size="63" font-weight="900" letter-spacing="3" fill="url(#silver)" stroke="#151515" stroke-width="1.5">TEMO</text>
+<rect x="106" y="354" width="300" height="65" rx="31" fill="#030b1a" stroke="#00baff" stroke-width="5" filter="url(#glow)"/>
+<text x="256" y="398" text-anchor="middle" font-family="Arial,sans-serif" font-size="37" font-weight="900" font-style="italic" letter-spacing="1" fill="url(#silver)">MESSENGER</text>
+</svg>

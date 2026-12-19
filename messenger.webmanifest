@@ -8,10 +8,10 @@
   "theme_color": "#061b3d",
   "icons": [
     {
-      "src": "./messenger-icon.svg",
+      "src": "./messenger-app-icon.svg",
       "sizes": "any",
       "type": "image/svg+xml",
-      "purpose": "any"
+      "purpose": "any maskable"
     }
   ]
 }
