@@ -866,7 +866,7 @@ header{background:transparent!important;background-image:none!important;border-b
 // TEMO_PWA_REGISTER_V1
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/temo-notes-sw.js', { scope: '/messenger/' })
+    navigator.serviceWorker.register('/messenger/sw.js', { scope: '/messenger/' })
       .catch(error => console.warn('TEMO Messenger app registration:', error));
   }, { once: true });
 }
@@ -1130,7 +1130,7 @@ function ensureMessengerPush(){
  const s=cfg.publicKey.replace(/-/g,'+').replace(/_/g,'/');
  const raw=atob(s+'='.repeat((4-s.length%4)%4)),key=new Uint8Array(raw.length);
  for(let i=0;i<raw.length;i++)key[i]=raw.charCodeAt(i);
- await navigator.serviceWorker.register('/temo-notes-sw.js',{scope:'/messenger/'});
+ await navigator.serviceWorker.register('/messenger/sw.js',{scope:'/messenger/'});
  const reg=await navigator.serviceWorker.ready;
  let sub=await reg.pushManager.getSubscription();
  if(sub){const old=sub.options?.applicationServerKey;if(old&& (old.byteLength!==key.length||!key.every((v,i)=>v===new Uint8Array(old)[i]))){await sub.unsubscribe();sub=null;}}
