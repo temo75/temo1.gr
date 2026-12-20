@@ -1,15 +1,15 @@
 {
-  "id": "/messenger-app-v2",
+  "id": "https://me.temo1.gr/messenger-app-v3",
   "name": "TEMO Messenger",
   "short_name": "Messenger",
-  "start_url": "/messenger/?app=messenger-v2",
-  "scope": "/messenger/",
+  "start_url": "https://me.temo1.gr/messenger/?app=messenger-v3",
+  "scope": "https://me.temo1.gr/messenger/",
   "display": "standalone",
   "background_color": "#03060b",
   "theme_color": "#061b3d",
   "icons": [
     {
-      "src": "/messenger-icon.svg?v=7",
+      "src": "https://me.temo1.gr/messenger-icon.svg?v=8",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any"
