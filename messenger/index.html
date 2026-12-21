@@ -1460,8 +1460,8 @@ async function loadPeople(){
    let unread=0,missed=0;
    for(const m of list){
     if(!m||String(m.userId)===String(uid))continue;
-    const callMatch=String(m.text||'').match(/^\\[\\[TEMO_CALL:(\\d+):(\\d+):(missed|completed):([^\\]]+)\\]\\]$/);
-    if(callMatch){if(callMatch[3]==='missed'&&callMatch[4]!==String(uid)&&!m.readAt)missed++}
+    const callText=String(m.text||'');const callParts=callText.startsWith('[[TEMO_CALL:')?callText.split(':'):null;const isCall=!!(callParts&&callParts.length>=5);
+    if(isCall){const callStatus=callParts[3];const callerId=callParts.slice(4).join(':').replace(/\]\]$/,'');if(callStatus==='missed'&&callerId!==String(uid)&&!m.readAt)missed++}
     else if(!m.readAt)unread++;
    }
    return [String(u.id),{total:list.length,unread,missed}];
