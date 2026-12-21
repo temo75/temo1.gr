@@ -1480,6 +1480,31 @@ window.addEventListener('popstate',()=>{
   closeProfilePanel();
  }
 });
+// Swipe left on the open profile to go back; vertical chat scrolling stays untouched.
+(()=>{
+ const panel=$('profilePanel');
+ if(!panel)return;
+ let startX=0,startY=0,tracking=false;
+ panel.addEventListener('touchstart',e=>{
+  if(panel.hidden||e.touches.length!==1)return;
+  const target=e.target;
+  if(target.closest('button,input,textarea,select,video,.photoLightbox,.sendRow')){tracking=false;return}
+  startX=e.touches[0].clientX;
+  startY=e.touches[0].clientY;
+  tracking=true;
+ },{passive:true});
+ panel.addEventListener('touchend',e=>{
+  if(!tracking||e.changedTouches.length!==1)return;
+  tracking=false;
+  const dx=e.changedTouches[0].clientX-startX;
+  const dy=e.changedTouches[0].clientY-startY;
+  if(dx < -90 && Math.abs(dx)>Math.abs(dy)*1.35){
+   if(profileHistoryOpen)history.back();
+   else closeProfilePanel();
+  }
+ },{passive:true});
+ panel.addEventListener('touchcancel',()=>{tracking=false},{passive:true});
+})();
 async function openProfile(id){
  selectedPerson=people.find(x=>x.id===id)||contacts.find(x=>x.id===id);if(!selectedPerson)return;
  const yes=contacts.some(x=>x.id===id);
