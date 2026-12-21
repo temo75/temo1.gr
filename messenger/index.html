@@ -1473,11 +1473,12 @@ function closeProfilePanel(){
  panel.classList.remove('chat-open');panel.classList.remove('profileSlideIn');panel.classList.add('profileSlideOut');
  panel.addEventListener('animationend',()=>{panel.hidden=true;panel.classList.remove('profileSlideOut');selectedPerson=null;if(directPoll)clearInterval(directPoll);directPoll=null},{once:true});
 }
-// Keep Android/browser Back visible but inert while Messenger is open.
-history.pushState({__temoMessengerBackLock:true},'',location.href);
+// Allow Android/browser Back. If a profile is open, close it first.
 window.addEventListener('popstate',()=>{
- if(document.querySelector('.photoLightbox')){history.pushState({__temoMessengerBackLock:true},'',location.href);return}
- history.pushState({__temoMessengerBackLock:true},'',location.href);
+ if(profileHistoryOpen){
+  profileHistoryOpen=false;
+  closeProfilePanel();
+ }
 });
 async function openProfile(id){
  selectedPerson=people.find(x=>x.id===id)||contacts.find(x=>x.id===id);if(!selectedPerson)return;
