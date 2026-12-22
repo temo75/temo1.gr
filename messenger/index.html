@@ -2194,7 +2194,7 @@ setInterval(async()=>{
 (()=>{
  const el=document.getElementById('voiceStatus');if(!el)return;
  let clearTimer=0,lastText='';
- const finishPattern=/გაიგზავნა|გაგზავნა ვერ|ვერ აიტვირთა|ვერ ჩაიტვირთა|ვერ დაიწყო|შეცდომა|ვადა ამოიწურა|მიუწვდომელია|ვერ მოხერხდა|ვერ დამუშავდა/i;
+ const finishPattern=/გაიგზავნა|გაგზავნა ვერ|ვერ აიტვირთა|ვერ ჩაიტვირთა|ვერ დაიწყო|შეცდომა|ვადა ამოიწურა|მიუწვდომელია|ვერ მოხერხდა|ვერ დამუშავდა|failed to fetch|networkerror|network error|load failed|request failed/i;
  const observer=new MutationObserver(()=>{
   const value=el.textContent.trim();if(!value){clearTimeout(clearTimer);lastText='';return}
   if(value===lastText)return;lastText=value;clearTimeout(clearTimer);
