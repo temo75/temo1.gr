@@ -1123,7 +1123,7 @@ function ensureMessengerPush(){
  messengerPushRegisterPromise=(async()=>{
  try{
  if(localStorage.getItem('temoDesktopPushDisabled')==='yes')return;
- if(location.origin!=='https://temo1.gr'||Notification.permission!=='granted'||!('serviceWorker'in navigator)||!('PushManager'in window))return;
+ if(!['https://temo1.gr','https://www.temo1.gr','https://me.temo1.gr'].includes(location.origin)||Notification.permission!=='granted'||!('serviceWorker'in navigator)||!('PushManager'in window))return;
  const session=getToken();
  if(!session)return;
  const verified=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'session',sessionToken:session})});
@@ -2016,7 +2016,7 @@ $('videoMute').onclick=()=>{if(localStream){const t=localStream.getAudioTracks()
 $('videoCamera').onclick=()=>{if(localStream){const t=localStream.getVideoTracks()[0];if(t){t.enabled=!t.enabled;$('videoCamera').classList.toggle('is-off',!t.enabled)}}};
 
 startIncomingPolling();
-if(location.origin==='https://temo1.gr'){
+if(['https://temo1.gr','https://www.temo1.gr','https://me.temo1.gr'].includes(location.origin)){
  const syncMessengerPush=()=>ensureMessengerPush().catch(e=>console.warn('Messenger Push registration:',e));
  syncMessengerPush();
  window.addEventListener('pageshow',syncMessengerPush);
