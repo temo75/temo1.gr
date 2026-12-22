@@ -218,6 +218,31 @@ h2{font-size:16px;margin:0 0 12px}.createRow{display:flex;gap:7px;margin-bottom:
 
 
 
+
+/* Firefox/mobile: keep non-contact names visible and place friend-request buttons below */
+@media (max-width: 760px){
+ #allUsers>.personRow:has(>.personActions:not(:has(button.videoAction))){
+  display:flex!important;flex-direction:column!important;align-items:stretch!important;
+  justify-content:flex-start!important;gap:8px!important;min-height:0!important;
+  width:100%!important;box-sizing:border-box!important;padding:12px 6px!important;
+ }
+ #allUsers>.personRow:has(>.personActions:not(:has(button.videoAction)))>.personName{
+  display:flex!important;flex:0 0 auto!important;width:100%!important;min-width:0!important;
+  overflow:visible!important;white-space:normal!important;
+ }
+ #allUsers>.personRow:has(>.personActions:not(:has(button.videoAction)))>.personName>span{
+  flex:1 1 auto!important;min-width:0!important;overflow:visible!important;
+  white-space:nowrap!important;text-overflow:ellipsis!important;
+ }
+ #allUsers>.personRow:has(>.personActions:not(:has(button.videoAction)))>.personActions{
+  display:flex!important;flex:0 0 auto!important;width:100%!important;min-width:0!important;
+  margin:0!important;justify-content:flex-start!important;
+ }
+ #allUsers>.personRow:has(>.personActions:not(:has(button.videoAction)))>.personActions button{
+  display:block!important;width:100%!important;min-width:0!important;min-height:42px!important;
+  box-sizing:border-box!important;padding:0 12px!important;white-space:normal!important;
+ }
+}
 </style>
 <script>
 (function(){
