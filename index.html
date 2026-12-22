@@ -2857,12 +2857,21 @@ window.addEventListener('DOMContentLoaded',async()=>{
     },{passive:false});
   }
 
+  // IZA 02: bound the startup session check so a slow network cannot leave Chrome on a blank screen.
   const savedUserId=currentUserId;
   const savedBridgeToken=localStorage.getItem(BRIDGE_SESSION_KEY)||'';
   let matched=null,sessionCheckUnavailable=false;
   if(savedBridgeToken){
-    try{const checked=await bridgeRequest('session',{},savedBridgeToken);matched=checked?.user||null;if(!matched)sessionCheckUnavailable=true;}
-    catch(error){if(error?.status!==401)sessionCheckUnavailable=true;}
+    try{
+      const checked=await Promise.race([
+        bridgeRequest('session',{},savedBridgeToken),
+        new Promise((_,reject)=>setTimeout(()=>reject(Object.assign(new Error('Session check timeout'),{code:'SESSION_CHECK_TIMEOUT'})),1200))
+      ]);
+      matched=checked?.user||null;
+      if(!matched)sessionCheckUnavailable=true;
+    }catch(error){
+      if(error?.status!==401)sessionCheckUnavailable=true;
+    }
   }
   const savedSessionUsable=localStorage.getItem(AUTH_KEY)==='yes'&&!!savedUserId&&!!savedBridgeToken&&!!currentUser;
   const sessionValid=savedSessionUsable&&((!!matched&&String(matched.id)===String(savedUserId)&&matched.authorized===true&&matched.blocked===false)||sessionCheckUnavailable);
