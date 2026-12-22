@@ -564,8 +564,8 @@ export default {
           const endpoint = String(sub.endpoint || "");
           if (!endpoint || seen.has(endpoint)) continue;
           seen.add(endpoint);
-          // One high-priority call push with a short TTL prevents stale calls
-          // from appearing after the call has already ended.
+          // Keep the high-priority call push available briefly during Android Doze delays,
+          // without allowing an old incoming-call notification to arrive much later.
           try {
             const response = await sendPush(sub, {
               title: String(sessionData.user.name || body.callerName || "TEMO"),
@@ -576,7 +576,7 @@ export default {
               renotify: true,
               requireInteraction: true,
               url: "https://temo1.gr/messenger.html"
-            }, env, 30);
+            }, env, 120);
             if (response.ok) sent++;
             else {
               failed++;
