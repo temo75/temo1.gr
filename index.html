@@ -2370,8 +2370,57 @@ html body.site-white-theme #aiChatModal .aiChatClose{
 #updateToolsContent{max-height:0;opacity:0;transform:translateY(-24px);overflow:hidden;pointer-events:none;transition:max-height 2.2s cubic-bezier(.16,1,.3,1),opacity 1.35s ease,transform 1.9s cubic-bezier(.16,1,.3,1);will-change:max-height,opacity,transform}
 #updateToolsContent.expanded{max-height:2400px;opacity:1;transform:translateY(0);pointer-events:auto;transition:max-height 2.2s cubic-bezier(.16,1,.3,1),opacity 1.35s ease,transform 1.9s cubic-bezier(.16,1,.3,1)}
 </style>
+
+<style id="temo-opening-splash-style">
+#temoOpeningSplash{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;overflow:hidden;background:radial-gradient(ellipse at 50% 48%,#102d61 0%,#07152f 42%,#020611 100%);opacity:1;visibility:visible;transition:opacity .8s ease,visibility .8s ease}
+#temoOpeningSplash.temo-opening-hide{opacity:0;visibility:hidden;pointer-events:none}
+#temoOpeningSplash .temo-stars{position:absolute;inset:0;background-image:radial-gradient(2px 2px at 14% 22%,#fff 45%,transparent 60%),radial-gradient(1px 1px at 78% 18%,#9bd8ff 45%,transparent 60%),radial-gradient(2px 2px at 83% 72%,#fff 45%,transparent 60%),radial-gradient(1px 1px at 24% 78%,#9bd8ff 45%,transparent 60%),radial-gradient(1px 1px at 58% 10%,#fff 45%,transparent 60%);opacity:.75}
+#temoOpeningSplash .temo-orbit-stage{position:relative;width:min(78vw,390px);aspect-ratio:1;display:grid;place-items:center;animation:temoStageIn 1.1s cubic-bezier(.16,.8,.2,1) both}
+#temoOpeningSplash .temo-planet{position:relative;width:49%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 31% 25%,#c9f5ff 0%,#58b9ff 9%,#1767c9 32%,#092b71 61%,#020b2a 78%);box-shadow:inset -22px -12px 35px #010619, inset 9px 5px 20px #a4eaff,0 0 24px #258eff,0 0 75px #087cff88;animation:temoPlanetPulse 4.8s ease-in-out both}
+#temoOpeningSplash .temo-planet:before{content:"";position:absolute;inset:8% 12%;border-radius:50%;background:repeating-linear-gradient(165deg,transparent 0 13px,#8be5ff22 14px 16px,transparent 17px 27px);filter:blur(1px);transform:rotate(-18deg)}
+#temoOpeningSplash .temo-orbit{position:absolute;width:100%;height:34%;border:2px solid #f4c96b;border-left-color:#fff0bd;border-right-color:#bd842b;border-radius:50%;transform:rotate(-24deg);box-shadow:0 0 9px #f4c96b,0 0 22px #d99a37aa;animation:temoOrbitSpin 5s linear both}
+#temoOpeningSplash .temo-orbit.temo-orbit-two{width:112%;height:48%;transform:rotate(57deg);border-width:1px;opacity:.82;animation:temoOrbitSpinTwo 5s linear both}
+#temoOpeningSplash .temo-orbit.temo-orbit-three{width:120%;height:24%;transform:rotate(12deg);border-width:1px;opacity:.55;animation:temoOrbitSpinThree 5s linear both}
+#temoOpeningSplash .temo-orbit-core{position:absolute;width:8px;height:8px;border-radius:50%;background:#fff1b8;box-shadow:0 0 12px 4px #ffc75b;top:29%;left:10%}
+#temoOpeningSplash .temo-opening-word{position:absolute;bottom:14%;left:0;right:0;text-align:center;color:#e8f5ff;font:600 19px/1.2 system-ui,sans-serif;letter-spacing:.42em;text-indent:.42em;text-shadow:0 0 15px #48aaff;animation:temoWordIn 1.3s .5s both}
+#temoOpeningSplash .temo-opening-line{position:absolute;bottom:10%;left:30%;right:30%;height:1px;background:linear-gradient(90deg,transparent,#e9bd63,transparent);box-shadow:0 0 10px #e9bd63}
+@keyframes temoStageIn{from{transform:scale(.62);opacity:0}to{transform:scale(1);opacity:1}}
+@keyframes temoPlanetPulse{0%,100%{filter:brightness(.85)}50%{filter:brightness(1.25)}}
+@keyframes temoOrbitSpin{from{transform:rotate(-70deg) scale(.8)}to{transform:rotate(290deg) scale(1)}}
+@keyframes temoOrbitSpinTwo{from{transform:rotate(-40deg)}to{transform:rotate(320deg)}}
+@keyframes temoOrbitSpinThree{from{transform:rotate(80deg)}to{transform:rotate(440deg)}}
+@keyframes temoWordIn{from{opacity:0;letter-spacing:.8em}to{opacity:1;letter-spacing:.42em}}
+@media(prefers-reduced-motion:reduce){#temoOpeningSplash *{animation-duration:.01ms!important;animation-iteration-count:1!important}}
+</style>
 </head>
 <body>
+
+<div id="temoOpeningSplash" aria-label="TEMO opening animation">
+  <div class="temo-stars"></div>
+  <div class="temo-orbit-stage">
+    <div class="temo-planet"></div>
+    <div class="temo-orbit"></div>
+    <div class="temo-orbit temo-orbit-two"></div>
+    <div class="temo-orbit temo-orbit-three"></div>
+    <div class="temo-orbit-core"></div>
+  </div>
+  <div class="temo-opening-word">TEMO1.GR</div>
+  <div class="temo-opening-line"></div>
+</div>
+<script id="temo-opening-splash-script">
+(function(){
+  var splash=document.getElementById('temoOpeningSplash');
+  if(!splash)return;
+  var closed=false;
+  function closeSplash(){
+    if(closed)return;closed=true;
+    splash.classList.add('temo-opening-hide');
+    window.setTimeout(function(){if(splash&&splash.parentNode)splash.parentNode.removeChild(splash);},900);
+  }
+  splash.addEventListener('click',closeSplash,{once:true});
+  window.setTimeout(closeSplash,5200);
+})();
+</script>
 <nav id="bottomNav" aria-label="მთავარი მენიუ">
   <button type="button" onclick="goHome()" aria-label="მთავარი" title="მთავარი"><span class="navLogo">🏠</span></button>
   <button type="button" onclick="goSettings()" aria-label="პარამეტრები" title="პარამეტრები"><span class="navLogo">⚙️</span></button>
