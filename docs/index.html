@@ -20,7 +20,7 @@ button:disabled{opacity:.45;cursor:default}.cameraLabel{display:inline-flex;alig
 .doc img{width:100%;height:145px;object-fit:contain;background:#fff;border-radius:7px}
 .docHead{display:flex;align-items:center;justify-content:space-between;gap:7px;margin:7px 0}.docHead input{width:18px;height:18px;accent-color:#2999df}.docHead .downloadIcon{width:30px;height:30px;padding:0;display:flex;align-items:center;justify-content:center;font-size:21px;font-weight:800;border:0;background:transparent;box-shadow:none;border-radius:0;line-height:1}
 .docName{font-size:13px;overflow-wrap:anywhere}.docDate{font-size:11px;color:var(--muted);margin:4px 0 8px}
-.topActions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.topActions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}#countRow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}#countRow #count{margin:0}#deleteSelected{display:none;border:0;background:transparent;box-shadow:none;color:#ff6666;padding:5px 0;font-size:14px;text-decoration:underline}#deleteSelected.show{display:inline-flex}
 #empty{text-align:center;color:var(--muted);padding:30px 8px}
 #cameraInput{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}#photoViewer{display:none;position:fixed;inset:0;z-index:40;background:#000;align-items:center;justify-content:center;padding:18px}#photoViewer.show{display:flex}#photoViewerImage{max-width:100%;max-height:100%;object-fit:contain;border-radius:18px}#closePhotoViewer{position:absolute;top:calc(env(safe-area-inset-top,0px) + 14px);right:16px;width:42px;height:42px;border:1px solid #ffffff55;border-radius:50%;background:#17232dcc;color:#fff;font-size:25px;line-height:1;z-index:2}#downloadPhotoViewer{position:absolute;top:calc(env(safe-area-inset-top,0px) + 14px);right:68px;width:42px;height:42px;border:1px solid #ffffff55;border-radius:50%;background:#17232dcc;color:#fff;font-size:22px;font-weight:700;line-height:1;z-index:2;display:flex;align-items:center;justify-content:center}#infoOverlay{display:none;position:fixed;inset:0;z-index:20;background:#000b;align-items:center;justify-content:center;padding:22px}#infoOverlay.show{display:flex}#infoBox{width:min(100%,360px);background:#10232f;border:1px solid var(--blue);border-radius:15px;padding:20px;box-shadow:0 0 20px #2999df55}#infoBox h2{margin:0 0 14px;font-size:19px}#infoBox p{margin:9px 0;color:var(--text)}#infoBox button{width:100%;margin-top:12px}
 @media(max-width:480px){body{padding:12px 10px 30px}h1{font-size:20px}#documents{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -40,14 +40,13 @@ button:disabled{opacity:.45;cursor:default}.cameraLabel{display:inline-flex;alig
   <div class="topActions">
     <button type="button" onclick="loadDocuments()">↻ განახლება</button>
     <button type="button" onclick="selectAll(true)">ყველას მონიშვნა</button>
-    <button type="button" onclick="selectAll(false)">მონიშვნის მოხსნა</button>
     <button type="button" id="downloadSelected" onclick="downloadSelected()">მონიშნულის ჩამოტვირთვა</button>
     <button type="button" id="downloadAll" onclick="downloadAll()">ყველას ZIP-ად ჩამოტვირთვა</button>
   </div>
   <div class="hint">მონიშნე სასურველი დოკუმენტები. „დატოვება“ არაფერს შლის — შენახული ფოტოები აქ დარჩება.</div>
 </section>
 <section class="panel">
-  <div id="count" class="hint">დოკუმენტები: 0</div>
+  <div id="countRow"><div id="count" class="hint">დოკუმენტები: 0</div><button type="button" id="deleteSelected">მონიშნულის წაშლა</button></div>
   <div id="empty">ჯერ დოკუმენტები არ არის.</div>
   <div id="documents"></div>
 </section>
@@ -99,7 +98,7 @@ async function loadDocuments(){
  catch(error){status(error.message);}
 }
 function render(){
- $('count').textContent='დოკუმენტები: '+items.length;
+ $('count').textContent='დოკუმენტები: '+items.length;updateDeleteSelected();
  $('empty').style.display=items.length?'none':'block';
  const root=$('documents');root.innerHTML='';
  for(const item of items){
@@ -125,7 +124,10 @@ async function downloadOne(item){
  catch(error){status(error.message)}
 }
 function selectedItems(){const ids=new Set(Array.from(document.querySelectorAll('.docCheck:checked')).map(el=>el.dataset.id));return items.filter(item=>ids.has(item.id))}
-function selectAll(value){document.querySelectorAll('.docCheck').forEach(el=>el.checked=value)}
+function updateDeleteSelected(){const count=document.querySelectorAll('.docCheck:checked').length;$('deleteSelected').classList.toggle('show',count>0);$('deleteSelected').textContent='მონიშნულის წაშლა ('+count+')'}
+function selectAll(value){document.querySelectorAll('.docCheck').forEach(el=>el.checked=value);updateDeleteSelected()}
+$('documents').addEventListener('change',event=>{if(event.target.classList.contains('docCheck'))updateDeleteSelected()});
+$('deleteSelected').addEventListener('click',async()=>{const selected=selectedItems();if(!selected.length)return;if(!confirm('ნამდვილად გინდა მონიშნული '+selected.length+' დოკუმენტის წაშლა?'))return;setBusy(true);try{for(let i=0;i<selected.length;i++){status('იშლება '+(i+1)+' / '+selected.length+' ...');await api('documents-delete',{id:selected[i].id})}status('მონიშნული დოკუმენტები წაიშალა.');await loadDocuments()}catch(error){status(error.message)}finally{setBusy(false);updateDeleteSelected()}});
 async function downloadSelected(){
  const selected=selectedItems();if(!selected.length){status('ჯერ მონიშნე დოკუმენტები.');return}await downloadZip(selected,'TEMO-selected-documents.zip');
 }
