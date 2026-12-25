@@ -22,7 +22,7 @@ button:disabled{opacity:.45;cursor:default}.cameraLabel{display:inline-flex;alig
 .docName{font-size:13px;overflow-wrap:anywhere}.docDate{font-size:11px;color:var(--muted);margin:4px 0 8px}
 .topActions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 #empty{text-align:center;color:var(--muted);padding:30px 8px}
-#infoOverlay{display:none;position:fixed;inset:0;z-index:20;background:#000b;align-items:center;justify-content:center;padding:22px}#infoOverlay.show{display:flex}#infoBox{width:min(100%,360px);background:#10232f;border:1px solid var(--blue);border-radius:15px;padding:20px;box-shadow:0 0 20px #2999df55}#infoBox h2{margin:0 0 14px;font-size:19px}#infoBox p{margin:9px 0;color:var(--text)}#infoBox button{width:100%;margin-top:12px}
+#cameraOverlay{display:none;position:fixed;inset:0;z-index:30;background:#000;align-items:center;justify-content:center;flex-direction:column;padding:14px;gap:14px}#cameraOverlay.show{display:flex}#cameraStage{position:relative;width:100%;height:min(72vh,720px);background:#000;overflow:hidden;border-radius:12px}#documentVideo{width:100%;height:100%;object-fit:cover}#documentGuide{position:absolute;left:8%;right:8%;top:18%;bottom:18%;border:2px solid #ffd43b;border-radius:5px;box-shadow:0 0 0 999px #0002;pointer-events:none}#cameraControls{display:flex;gap:16px;align-items:center;justify-content:center;width:100%}#cameraControls button{min-width:110px}#captureDocument{width:68px;height:68px;min-width:68px;border:5px solid #fff;border-radius:50%;background:#fff;box-shadow:0 0 0 3px #888;padding:0}#cameraHint{color:#fff;text-align:center;font-size:13px}#infoOverlay{display:none;position:fixed;inset:0;z-index:20;background:#000b;align-items:center;justify-content:center;padding:22px}#infoOverlay.show{display:flex}#infoBox{width:min(100%,360px);background:#10232f;border:1px solid var(--blue);border-radius:15px;padding:20px;box-shadow:0 0 20px #2999df55}#infoBox h2{margin:0 0 14px;font-size:19px}#infoBox p{margin:9px 0;color:var(--text)}#infoBox button{width:100%;margin-top:12px}
 @media(max-width:480px){body{padding:12px 10px 30px}h1{font-size:20px}#documents{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" defer></script>
@@ -31,8 +31,7 @@ button:disabled{opacity:.45;cursor:default}.cameraLabel{display:inline-flex;alig
 <main>
 <header><h1>📄 TEMO — დოკუმენტები</h1><button type="button" onclick="location.href='/'">← მთავარი</button></header>
 <section class="panel">
-  <label class="cameraLabel" for="cameraInput">📷 დოკუმენტის გადაღება</label>
-  <input id="cameraInput" type="file" accept="image/*" capture="environment">
+  <button type="button" class="cameraLabel" id="openDocumentCamera">📷 დოკუმენტის გადაღება</button>
   <div class="hint">გადაიღე ერთი დოკუმენტი, შემდეგ ისევ დააჭირე კამერას. თითოეული ფოტო ავტომატურად შეინახება თარიღით. შეგიძლია რამდენიც გინდა დაამატო.</div>
   <div id="status" role="status"></div>
 </section>
@@ -51,6 +50,7 @@ button:disabled{opacity:.45;cursor:default}.cameraLabel{display:inline-flex;alig
   <div id="empty">ჯერ დოკუმენტები არ არის.</div>
   <div id="documents"></div>
 </section>
+<div id="cameraOverlay" role="dialog" aria-modal="true" aria-label="დოკუმენტის კამერა"><div id="cameraStage"><video id="documentVideo" autoplay playsinline muted></video><div id="documentGuide"></div></div><div id="cameraHint">მოათავსე დოკუმენტი ჩარჩოში</div><div id="cameraControls"><button type="button" id="closeDocumentCamera">დახურვა</button><button type="button" id="captureDocument" aria-label="დოკუმენტის გადაღება"></button></div></div>
 <div id="infoOverlay" role="dialog" aria-modal="true" aria-labelledby="infoTitle"><div id="infoBox"><h2 id="infoTitle">ფოტოს ინფორმაცია</h2><p id="infoCode"></p><p id="infoSize"></p><p id="infoDate"></p><button type="button" id="closeInfo">დახურვა</button></div></div>
 </main>
 <script>
@@ -86,14 +86,32 @@ async function upload(file,capturedAt){
  const dataUrl=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result||''));reader.onerror=()=>reject(new Error('ფოტოს წაკითხვა ვერ მოხერხდა'));reader.readAsDataURL(blob)});
  await api('documents-upload',{name:file.name||'დოკუმენტი',dataUrl,sizeBytes:blob.size,capturedAt});
 }
-$('cameraInput').addEventListener('change',async event=>{
- const files=Array.from(event.target.files||[]);const capturedAt=Date.now();event.target.value='';
- if(!files.length)return;
- for(let n=0;n<files.length;n++){
-  try{status('ინახება '+(n+1)+' / '+files.length+' ...');await upload(files[n],capturedAt+n);}
-  catch(error){status(error.message);return;}
- }
- status('ყველა ფოტო შენახულია.');await loadDocuments();
+let cameraStream=null;
+function stopDocumentCamera(){
+ if(cameraStream){cameraStream.getTracks().forEach(track=>track.stop());cameraStream=null;}
+ $('documentVideo').srcObject=null;$('cameraOverlay').classList.remove('show');
+}
+async function openDocumentCamera(){
+ if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){status('ამ მოწყობილობაზე კამერის გახსნა ვერ მოხერხდა.');return;}
+ try{
+  cameraStream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}}});
+  $('documentVideo').srcObject=cameraStream;$('cameraOverlay').classList.add('show');
+  await $('documentVideo').play();
+ }catch(error){stopDocumentCamera();status(error.name==='NotAllowedError'?'კამერის ნებართვა საჭიროა.':'კამერის გახსნა ვერ მოხერხდა.');}
+}
+$('openDocumentCamera').addEventListener('click',openDocumentCamera);
+$('closeDocumentCamera').addEventListener('click',stopDocumentCamera);
+$('captureDocument').addEventListener('click',async()=>{
+ const video=$('documentVideo');
+ if(!video.videoWidth||!video.videoHeight){status('კამერა ჯერ მზად არ არის.');return;}
+ const canvas=document.createElement('canvas');canvas.width=video.videoWidth;canvas.height=video.videoHeight;
+ canvas.getContext('2d').drawImage(video,0,0,canvas.width,canvas.height);
+ const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.92));
+ if(!blob){status('ფოტოს გადაღება ვერ მოხერხდა.');return;}
+ const file=new File([blob],'document-'+Date.now()+'.jpg',{type:'image/jpeg'});
+ const capturedAt=Date.now();stopDocumentCamera();
+ try{status('დოკუმენტი ინახება...');await upload(file,capturedAt);status('დოკუმენტი შენახულია.');await loadDocuments();}
+ catch(error){status(error.message);}
 });
 async function loadDocuments(){
  try{status('იტვირთება...');const result=await api('documents-list');items=result.items||[];render();status('შენახულია: '+items.length+' დოკუმენტი.');}
