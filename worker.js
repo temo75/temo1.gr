@@ -329,6 +329,61 @@ export default {
 
       const action = String(body.action || "").trim();
 
+      if (String(action).startsWith("documents-")) {
+        if (!allowedOrigins.has(requestOrigin)) return new Response(JSON.stringify({ ok: false, error: "Origin not allowed" }), { status: 403, headers: corsHeaders });
+        const userId = String(body.userId || "").trim();
+        const sessionToken = String(body.sessionToken || "").trim();
+        let sessionData;
+        try {
+          if (!sessionToken || !env.FIREBASE_BRIDGE) throw new Error("Session verifier unavailable");
+          const response = await env.FIREBASE_BRIDGE.fetch(new Request("https://firebase-bridge.internal/", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "Origin": "https://temo1.gr" },
+            body: JSON.stringify({ action: "session", sessionToken })
+          }));
+          sessionData = await response.json().catch(() => null);
+          if (!response.ok || !sessionData?.user || String(sessionData.user.id) !== userId) return new Response(JSON.stringify({ ok: false, error: "Authentication required" }), { status: 401, headers: corsHeaders });
+        } catch (_) {
+          return new Response(JSON.stringify({ ok: false, error: "Document authentication unavailable" }), { status: 503, headers: corsHeaders });
+        }
+        if (String(sessionData.user.name || "").toUpperCase() !== "TEMO" || sessionData.user.authorized !== true || sessionData.user.blocked === true) return new Response(JSON.stringify({ ok: false, error: "Administrator only" }), { status: 403, headers: corsHeaders });
+
+        if (action === "documents-upload") {
+          const dataUrl = String(body.dataUrl || "");
+          const match = dataUrl.match(/^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/);
+          if (!match || match[2].length > 1400000) return new Response(JSON.stringify({ ok: false, error: "ფოტო ძალიან დიდია. სცადე ხელახლა." }), { status: 400, headers: corsHeaders });
+          const id = "d" + Date.now().toString(36) + crypto.randomUUID().replace(/-/g, "").slice(0, 12);
+          const createdAt = Date.now();
+          const name = String(body.name || "დოკუმენტი").slice(0, 120);
+          await pfput("/documentsMedia/" + id, { mime: match[1], data: match[2], createdAt }, env);
+          await pfput("/documents/" + id, { id, name, mime: match[1], createdAt }, env);
+          return new Response(JSON.stringify({ ok: true, id, createdAt }), { status: 200, headers: corsHeaders });
+        }
+
+        if (action === "documents-list") {
+          const data = await pfget("/documents", env) || {};
+          const items = Object.values(data).filter(item => item && item.id && Number(item.createdAt)).sort((a, b) => Number(b.createdAt) - Number(a.createdAt));
+          return new Response(JSON.stringify({ ok: true, items }), { status: 200, headers: corsHeaders });
+        }
+
+        if (action === "documents-image") {
+          const id = String(body.id || "").replace(/[^a-zA-Z0-9_-]/g, "");
+          if (!id) return new Response(JSON.stringify({ ok: false, error: "Invalid document" }), { status: 400, headers: corsHeaders });
+          const item = await pfget("/documentsMedia/" + id, env);
+          if (!item || !item.data || !item.mime) return new Response(JSON.stringify({ ok: false, error: "ფოტო ვერ მოიძებნა." }), { status: 404, headers: corsHeaders });
+          return new Response(JSON.stringify({ ok: true, mime: item.mime, data: item.data }), { status: 200, headers: corsHeaders });
+        }
+
+        if (action === "documents-delete") {
+          const id = String(body.id || "").replace(/[^a-zA-Z0-9_-]/g, "");
+          if (!id) return new Response(JSON.stringify({ ok: false, error: "Invalid document" }), { status: 400, headers: corsHeaders });
+          await pfput("/documentsMedia/" + id, null, env);
+          await pfput("/documents/" + id, null, env);
+          return new Response(JSON.stringify({ ok: true }), { status: 200, headers: corsHeaders });
+        }
+        return new Response(JSON.stringify({ ok: false, error: "Unknown document action" }), { status: 400, headers: corsHeaders });
+      }
+
       if (action === "push-upload-image") {
         if (!allowedOrigins.has(requestOrigin)) return new Response(JSON.stringify({ ok: false, error: "Origin not allowed" }), { status: 403, headers: corsHeaders });
         const userId = String(body.userId || "").trim(), sessionToken = String(body.sessionToken || "").trim();
