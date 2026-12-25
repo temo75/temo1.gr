@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="ka">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#071117">
+<title>TEMO — დოკუმენტები</title>
+<style>
+:root{color-scheme:dark;--bg:#071117;--panel:#10232f;--line:#285269;--blue:#2999df;--text:#eef7f7;--muted:#9fb0b8}
+*{box-sizing:border-box}body{margin:0;padding:16px 14px 40px;background:linear-gradient(145deg,#061015,#0b1c27);color:var(--text);font-family:Arial,sans-serif}
+main{max-width:900px;margin:auto}header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:4px 0 18px}
+h1{font-size:23px;margin:0}.panel{background:linear-gradient(145deg,#0d1b24,#102b3b);border:1px solid var(--line);border-radius:16px;padding:15px;margin:12px 0}
+button,.cameraLabel{border:1px solid var(--blue);border-radius:10px;background:#102b3b;color:#fff;padding:11px 13px;font-weight:bold;cursor:pointer;box-shadow:0 0 8px #2999df44}
+button:disabled{opacity:.45;cursor:default}.cameraLabel{display:inline-flex;align-items:center;justify-content:center}
+#cameraInput{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.hint{font-size:13px;color:var(--muted);line-height:1.5;margin-top:9px}
+#status{min-height:20px;color:#75d8ff;font-size:13px;margin-top:10px}
+#documents{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:11px}
+.doc{background:#091820;border:1px solid #203d4d;border-radius:12px;padding:9px;min-width:0}
+.doc img{width:100%;height:145px;object-fit:contain;background:#fff;border-radius:7px}
+.docHead{display:flex;align-items:center;gap:7px;margin:7px 0}.docHead input{width:18px;height:18px;accent-color:#2999df}
+.docName{font-size:13px;overflow-wrap:anywhere}.docDate{font-size:11px;color:var(--muted);margin:4px 0 8px}
+.doc button{width:100%;padding:8px;font-size:12px}.topActions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+#empty{text-align:center;color:var(--muted);padding:30px 8px}
+@media(max-width:480px){body{padding:12px 10px 30px}h1{font-size:20px}#documents{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" defer></script>
+</head>
+<body>
+<main>
+<header><h1>📄 TEMO — დოკუმენტები</h1><button type="button" onclick="location.href='/'">← მთავარი</button></header>
+<section class="panel">
+  <label class="cameraLabel" for="cameraInput">📷 დოკუმენტის გადაღება</label>
+  <input id="cameraInput" type="file" accept="image/*" capture="environment">
+  <div class="hint">გადაიღე ერთი დოკუმენტი, შემდეგ ისევ დააჭირე კამერას. თითოეული ფოტო ავტომატურად შეინახება თარიღით. შეგიძლია რამდენიც გინდა დაამატო.</div>
+  <div id="status" role="status"></div>
+</section>
+<section class="panel">
+  <div class="topActions">
+    <button type="button" onclick="loadDocuments()">↻ განახლება</button>
+    <button type="button" onclick="selectAll(true)">ყველას მონიშვნა</button>
+    <button type="button" onclick="selectAll(false)">მონიშვნის მოხსნა</button>
+    <button type="button" id="downloadSelected" onclick="downloadSelected()">მონიშნულის ჩამოტვირთვა</button>
+    <button type="button" id="downloadAll" onclick="downloadAll()">ყველას ZIP-ად ჩამოტვირთვა</button>
+  </div>
+  <div class="hint">მონიშნე სასურველი დოკუმენტები. „დატოვება“ არაფერს შლის — შენახული ფოტოები აქ დარჩება.</div>
+</section>
+<section class="panel">
+  <div id="count" class="hint">დოკუმენტები: 0</div>
+  <div id="empty">ჯერ დოკუმენტები არ არის.</div>
+  <div id="documents"></div>
+</section>
+</main>
+<script>
+(function(){
+const WORKER='https://temo-ai.temo75elia.workers.dev';
+const USER_KEY='temoWorkTrackerUser',ID_KEY='temoWorkTrackerUserId',TOKEN_KEY='temoFirebaseBridgeSession';
+const user=localStorage.getItem(USER_KEY)||'',userId=localStorage.getItem(ID_KEY)||'',sessionToken=localStorage.getItem(TOKEN_KEY)||'';
+const $=id=>document.getElementById(id);
+let items=[];
+function status(message){$('status').textContent=message||''}
+async function api(action,extra={}){
+ const response=await fetch(WORKER,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,userId,sessionToken,...extra})});
+ const data=await response.json().catch(()=>({}));
+ if(!response.ok||!data.ok)throw new Error(data.error||'სერვერთან კავშირი ვერ მოხერხდა.');
+ return data;
+}
+function dateText(ts){return new Date(Number(ts)).toLocaleString('ka-GE',{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'})}
+function safeName(value){return String(value||'document').replace(/[\\/:*?"<>|]+/g,'_').slice(0,90)}
+function setBusy(value){$('downloadSelected').disabled=value;$('downloadAll').disabled=value}
+async function compress(file){
+ const source=await createImageBitmap(file);
+ const scale=Math.min(1,1800/Math.max(source.width,source.height));
+ const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(source.width*scale));canvas.height=Math.max(1,Math.round(source.height*scale));
+ const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(source,0,0,canvas.width,canvas.height);source.close();
+ let blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.78));
+ if(!blob)throw new Error('ფოტოს დამუშავება ვერ მოხერხდა.');
+ if(blob.size>950000)blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.58));
+ if(!blob||blob.size>1000000)throw new Error('ფოტო ძალიან დიდია. გადაიღე უფრო ახლოდან ან დაბალი გარჩევადობით.');
+ return blob;
+}
+async function upload(file){
+ const blob=await compress(file);
+ const dataUrl=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result||''));reader.onerror=()=>reject(new Error('ფოტოს წაკითხვა ვერ მოხერხდა'));reader.readAsDataURL(blob)});
+ await api('documents-upload',{name:file.name||'დოკუმენტი',dataUrl});
+}
+$('cameraInput').addEventListener('change',async event=>{
+ const files=Array.from(event.target.files||[]);event.target.value='';
+ if(!files.length)return;
+ for(let n=0;n<files.length;n++){
+  try{status('ინახება '+(n+1)+' / '+files.length+' ...');await upload(files[n]);}
+  catch(error){status(error.message);return;}
+ }
+ status('ყველა ფოტო შენახულია.');await loadDocuments();
+});
+async function loadDocuments(){
+ try{status('იტვირთება...');const result=await api('documents-list');items=result.items||[];render();status('შენახულია: '+items.length+' დოკუმენტი.');}
+ catch(error){status(error.message);}
+}
+function render(){
+ $('count').textContent='დოკუმენტები: '+items.length;
+ $('empty').style.display=items.length?'none':'block';
+ const root=$('documents');root.innerHTML='';
+ for(const item of items){
+  const card=document.createElement('article');card.className='doc';
+  const img=document.createElement('img');img.alt='დოკუმენტის ფოტო';img.loading='lazy';img.src='data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="160" height="140"%3E%3Crect width="100%25" height="100%25" fill="%23e8edf0"/%3E%3C/svg%3E';
+  const head=document.createElement('div');head.className='docHead';
+  const check=document.createElement('input');check.type='checkbox';check.className='docCheck';check.dataset.id=item.id;check.setAttribute('aria-label','მონიშნე დოკუმენტი');
+  const name=document.createElement('div');name.className='docName';name.textContent=item.name||'დოკუმენტი';head.append(check,name);
+  const date=document.createElement('div');date.className='docDate';date.textContent=dateText(item.createdAt);
+  const download=document.createElement('button');download.type='button';download.textContent='ჩამოტვირთვა';download.addEventListener('click',()=>downloadOne(item));
+  card.append(img,head,date,download);root.appendChild(card);
+  getImage(item.id).then(url=>{img.src=url}).catch(()=>{img.alt='ფოტოს ჩატვირთვა ვერ მოხერხდა'});
+ }
+}
+async function getImage(id){const result=await api('documents-image',{id});return 'data:'+result.mime+';base64,'+result.data}
+async function downloadOne(item){
+ try{status('ფოტო იტვირთება...');const url=await getImage(item.id);const a=document.createElement('a');a.href=url;a.download=safeName(item.name||'document')+'-'+item.id+'.jpg';document.body.appendChild(a);a.click();a.remove();status('ჩამოტვირთვა მზადაა.');}
+ catch(error){status(error.message)}
+}
+function selectedItems(){const ids=new Set(Array.from(document.querySelectorAll('.docCheck:checked')).map(el=>el.dataset.id));return items.filter(item=>ids.has(item.id))}
+function selectAll(value){document.querySelectorAll('.docCheck').forEach(el=>el.checked=value)}
+async function downloadSelected(){
+ const selected=selectedItems();if(!selected.length){status('ჯერ მონიშნე დოკუმენტები.');return}await downloadZip(selected,'TEMO-selected-documents.zip');
+}
+async function downloadAll(){if(!items.length){status('დოკუმენტები ჯერ არ არის.');return}await downloadZip(items,'TEMO-all-documents.zip')}
+async function downloadZip(list,fileName){
+ if(!window.JSZip){status('ZIP მოდული ვერ ჩაიტვირთა.');return}
+ setBusy(true);try{
+  const zip=new JSZip();
+  for(let n=0;n<list.length;n++){status('მზადდება '+(n+1)+' / '+list.length+' ...');const result=await api('documents-image',{id:list[n].id});const binary=atob(result.data);const bytes=new Uint8Array(binary.length);for(let j=0;j<binary.length;j++)bytes[j]=binary.charCodeAt(j);zip.file(String(n+1).padStart(3,'0')+'-'+safeName(list[n].name||'document')+'.jpg',bytes);}
+  const blob=await zip.generateAsync({type:'blob'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=fileName;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);status('ZIP არქივი ჩამოიტვირთა.');
+ }catch(error){status(error.message)}finally{setBusy(false)}
+}
+window.loadDocuments=loadDocuments;window.selectAll=selectAll;window.downloadSelected=downloadSelected;window.downloadAll=downloadAll;
+if(!user||user.toUpperCase()!=='TEMO'||!userId||!sessionToken){document.body.innerHTML='<main><section class="panel"><h2>წვდომა აკრძალულია</h2><p>დოკუმენტების სანახავად შედი TEMO-ს მთავარ გვერდზე ადმინისტრატორის ანგარიშით.</p><button onclick="location.href=\'/\'">მთავარ გვერდზე დაბრუნება</button></section></main>';}
+else loadDocuments();
+})();
+</script>
+</body>
+</html>
