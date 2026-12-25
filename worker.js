@@ -354,9 +354,11 @@ export default {
           if (!match || match[2].length > 1400000) return new Response(JSON.stringify({ ok: false, error: "ფოტო ძალიან დიდია. სცადე ხელახლა." }), { status: 400, headers: corsHeaders });
           const id = "d" + Date.now().toString(36) + crypto.randomUUID().replace(/-/g, "").slice(0, 12);
           const createdAt = Date.now();
+          const capturedAt = Number(body.capturedAt) > 0 ? Number(body.capturedAt) : createdAt;
+          const sizeBytes = Number(body.sizeBytes) > 0 ? Math.min(Number(body.sizeBytes), 1000000) : Math.floor(match[2].length * 3 / 4) - (match[2].endsWith("==") ? 2 : match[2].endsWith("=") ? 1 : 0);
           const name = String(body.name || "დოკუმენტი").slice(0, 120);
-          await pfput("/documentsMedia/" + id, { mime: match[1], data: match[2], createdAt }, env);
-          await pfput("/documents/" + id, { id, name, mime: match[1], createdAt }, env);
+          await pfput("/documentsMedia/" + id, { mime: match[1], data: match[2], createdAt, capturedAt, sizeBytes }, env);
+          await pfput("/documents/" + id, { id, name, mime: match[1], createdAt, capturedAt, sizeBytes }, env);
           return new Response(JSON.stringify({ ok: true, id, createdAt }), { status: 200, headers: corsHeaders });
         }
 
@@ -371,7 +373,8 @@ export default {
           if (!id) return new Response(JSON.stringify({ ok: false, error: "Invalid document" }), { status: 400, headers: corsHeaders });
           const item = await pfget("/documentsMedia/" + id, env);
           if (!item || !item.data || !item.mime) return new Response(JSON.stringify({ ok: false, error: "ფოტო ვერ მოიძებნა." }), { status: 404, headers: corsHeaders });
-          return new Response(JSON.stringify({ ok: true, mime: item.mime, data: item.data }), { status: 200, headers: corsHeaders });
+          const sizeBytes = Number(item.sizeBytes) || (Math.floor(item.data.length * 3 / 4) - (item.data.endsWith("==") ? 2 : item.data.endsWith("=") ? 1 : 0));
+          return new Response(JSON.stringify({ ok: true, mime: item.mime, data: item.data, sizeBytes, capturedAt: Number(item.capturedAt) || Number(item.createdAt) || Date.now() }), { status: 200, headers: corsHeaders });
         }
 
         if (action === "documents-delete") {
