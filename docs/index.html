@@ -22,17 +22,17 @@ button:disabled{opacity:.45;cursor:default}.cameraLabel{display:inline-flex;alig
 .docName{font-size:13px;overflow-wrap:anywhere}.docDate{font-size:11px;color:var(--muted);margin:4px 0 8px}
 .topActions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 #empty{text-align:center;color:var(--muted);padding:30px 8px}
-#cameraOverlay{display:none;position:fixed;inset:0;z-index:30;background:radial-gradient(ellipse at top,#172b38,#020609 72%);align-items:center;justify-content:center;flex-direction:column;padding:16px;gap:18px}#cameraOverlay.show{display:flex}#cameraStage{position:relative;width:100%;height:min(70vh,760px);background:#05090c;overflow:hidden;border:1px solid #426477;border-radius:20px;box-shadow:0 12px 40px #0009}#documentVideo{width:100%;height:100%;object-fit:contain}#documentGuide{position:absolute;left:7%;right:7%;top:8%;bottom:8%;border:2px dashed #ffd43b;border-radius:10px;box-shadow:0 0 0 999px #0001;pointer-events:none}#cameraControls{display:flex;gap:28px;align-items:center;justify-content:center;width:100%;padding:6px 0}#cameraControls button{min-width:0}#closeDocumentCamera{height:54px;padding:0 22px;border:1px solid #3b91c5;border-radius:15px;background:linear-gradient(145deg,#173b50,#0c2331);color:#eaf8ff;font-size:16px;font-weight:700;box-shadow:0 5px 18px #1688c955}#captureDocument{position:relative;width:82px;height:82px;min-width:82px;border:5px solid #f7fbff;border-radius:50%;background:linear-gradient(145deg,#fff,#dce8ee);box-shadow:0 0 0 4px #2999df88,0 8px 24px #0009;padding:0;transition:transform .12s,filter .12s}#captureDocument:active{transform:scale(.92);filter:brightness(.9)}#captureDocument:after{content:"";position:absolute;inset:7px;border:2px solid #91a8b5;border-radius:50%}#cameraHint{color:#d9eaf2;text-align:center;font-size:14px;line-height:1.5;max-width:320px}#captureDocument:disabled{opacity:.55}#infoOverlay{display:none;position:fixed;inset:0;z-index:20;background:#000b;align-items:center;justify-content:center;padding:22px}#infoOverlay.show{display:flex}#infoBox{width:min(100%,360px);background:#10232f;border:1px solid var(--blue);border-radius:15px;padding:20px;box-shadow:0 0 20px #2999df55}#infoBox h2{margin:0 0 14px;font-size:19px}#infoBox p{margin:9px 0;color:var(--text)}#infoBox button{width:100%;margin-top:12px}
+#cameraInput{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}#infoOverlay{display:none;position:fixed;inset:0;z-index:20;background:#000b;align-items:center;justify-content:center;padding:22px}#infoOverlay.show{display:flex}#infoBox{width:min(100%,360px);background:#10232f;border:1px solid var(--blue);border-radius:15px;padding:20px;box-shadow:0 0 20px #2999df55}#infoBox h2{margin:0 0 14px;font-size:19px}#infoBox p{margin:9px 0;color:var(--text)}#infoBox button{width:100%;margin-top:12px}
 @media(max-width:480px){body{padding:12px 10px 30px}h1{font-size:20px}#documents{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
-<script async src="https://docs.opencv.org/4.x/opencv.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" defer></script>
 </head>
 <body>
 <main>
 <header><h1>📄 TEMO — დოკუმენტები</h1><button type="button" onclick="location.href='/'">← მთავარი</button></header>
 <section class="panel">
-  <button type="button" class="cameraLabel" id="openDocumentCamera">📷 დოკუმენტის გადაღება</button>
+  <button type="button" class="cameraLabel" id="openDocumentCamera">📷 ტელეფონის კამერის გახსნა</button>
+  <input id="cameraInput" type="file" accept="image/*" capture="environment">
   <div class="hint">გადაიღე ერთი დოკუმენტი, შემდეგ ისევ დააჭირე კამერას. თითოეული ფოტო ავტომატურად შეინახება თარიღით. შეგიძლია რამდენიც გინდა დაამატო.</div>
   <div id="status" role="status"></div>
 </section>
@@ -51,7 +51,6 @@ button:disabled{opacity:.45;cursor:default}.cameraLabel{display:inline-flex;alig
   <div id="empty">ჯერ დოკუმენტები არ არის.</div>
   <div id="documents"></div>
 </section>
-<div id="cameraOverlay" role="dialog" aria-modal="true" aria-label="დოკუმენტის კამერა"><div id="cameraStage"><video id="documentVideo" autoplay playsinline muted></video><div id="documentGuide"></div></div><div id="cameraHint">მოათავსე დოკუმენტი ჩარჩოში</div><div id="cameraControls"><button type="button" id="closeDocumentCamera">უკან</button><button type="button" id="captureDocument" aria-label="დოკუმენტის გადაღება"></button></div></div>
 <div id="infoOverlay" role="dialog" aria-modal="true" aria-labelledby="infoTitle"><div id="infoBox"><h2 id="infoTitle">დოკუმენტის შემოწმება</h2><img id="infoPhoto" alt="არჩეული დოკუმენტი" style="width:100%;max-height:42vh;object-fit:contain;background:#fff;border-radius:8px;margin-bottom:10px"><p id="infoCode"></p><p id="infoSize"></p><p id="infoDate"></p><div style="display:flex;gap:8px"><button type="button" id="closeInfo" style="flex:1">დატოვება</button><button type="button" id="deleteInfo" style="flex:1;border-color:#e34b4b;background:#401b20">წაშლა</button></div></div></div>
 </main>
 <script>
@@ -87,82 +86,12 @@ async function upload(file,capturedAt){
  const dataUrl=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result||''));reader.onerror=()=>reject(new Error('ფოტოს წაკითხვა ვერ მოხერხდა'));reader.readAsDataURL(blob)});
  await api('documents-upload',{name:file.name||'დოკუმენტი',dataUrl,sizeBytes:blob.size,capturedAt});
 }
-let cameraStream=null;
-function stopDocumentCamera(){
- if(cameraStream){cameraStream.getTracks().forEach(track=>track.stop());cameraStream=null;}
- $('documentVideo').srcObject=null;$('cameraOverlay').classList.remove('show');
-}
-async function openDocumentCamera(){
- if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){status('ამ მოწყობილობაზე კამერის გახსნა ვერ მოხერხდა.');return;}
- try{
-  cameraStream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}}});
-  $('documentVideo').srcObject=cameraStream;$('cameraOverlay').classList.add('show');
-  await $('documentVideo').play();
- }catch(error){stopDocumentCamera();status(error.name==='NotAllowedError'?'კამერის ნებართვა საჭიროა.':'კამერის გახსნა ვერ მოხერხდა.');}
-}
-$('openDocumentCamera').addEventListener('click',openDocumentCamera);
-$('closeDocumentCamera').addEventListener('click',stopDocumentCamera);
-function waitForOpenCV(){
- return new Promise((resolve,reject)=>{
-  const started=Date.now();
-  const check=()=>{if(window.cv&&cv.Mat&&cv.findContours){resolve(cv);return;}if(Date.now()-started>20000){reject(new Error('დოკუმენტის ავტომატური გასწორების მოდული ვერ ჩაიტვირთა.'));return;}setTimeout(check,120)};
-  check();
- });
-}
-function orderCorners(points){
- const sum=points.map(p=>p.x+p.y),diff=points.map(p=>p.y-p.x);
- return [points[sum.indexOf(Math.min(...sum))],points[diff.indexOf(Math.min(...diff))],points[sum.indexOf(Math.max(...sum))],points[diff.indexOf(Math.max(...diff))]];
-}
-async function straightenDocument(sourceCanvas){
- const cv=await waitForOpenCV();
- const src=cv.imread(sourceCanvas),gray=new cv.Mat(),blur=new cv.Mat(),edges=new cv.Mat(),kernel=cv.Mat.ones(5,5,cv.CV_8U),dilated=new cv.Mat(),contours=new cv.MatVector(),hierarchy=new cv.Mat();
- try{
-  cv.cvtColor(src,gray,cv.COLOR_RGBA2GRAY);cv.GaussianBlur(gray,blur,new cv.Size(5,5),0);cv.Canny(blur,edges,45,140);cv.dilate(edges,dilated,kernel);
-  cv.findContours(dilated,contours,hierarchy,cv.RETR_LIST,cv.CHAIN_APPROX_SIMPLE);
-  let best=null,bestArea=0;
-  for(let i=0;i<contours.size();i++){
-   const contour=contours.get(i),peri=cv.arcLength(contour,true),approx=new cv.Mat();
-   cv.approxPolyDP(contour,approx,.02*peri,true);
-   const area=Math.abs(cv.contourArea(approx));
-   if(approx.rows===4&&cv.isContourConvex(approx)&&area>src.cols*src.rows*.12&&area>bestArea){
-    const pts=[];for(let j=0;j<4;j++)pts.push({x:approx.intAt(j,0),y:approx.intAt(j,1)});
-    best=orderCorners(pts);bestArea=area;
-   }
-   approx.delete();contour.delete();
-  }
-  if(!best) return {canvas:sourceCanvas,detected:false};
-  const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
-  const width=Math.round(Math.max(dist(best[0],best[1]),dist(best[3],best[2])));
-  const height=Math.round(Math.max(dist(best[0],best[3]),dist(best[1],best[2])));
-  if(width<300||height<300)return {canvas:sourceCanvas,detected:false};
-  const outW=Math.min(2400,width),outH=Math.min(3200,height);
-  const srcPts=cv.matFromArray(4,1,cv.CV_32FC2,best.flatMap(p=>[p.x,p.y]));
-  const dstPts=cv.matFromArray(4,1,cv.CV_32FC2,[0,0,outW-1,0,outW-1,outH-1,0,outH-1]);
-  const matrix=cv.getPerspectiveTransform(srcPts,dstPts),warped=new cv.Mat();
-  cv.warpPerspective(src,warped,matrix,new cv.Size(outW,outH),cv.INTER_CUBIC,cv.BORDER_REPLICATE);
-  const result=document.createElement('canvas');cv.imshow(result,warped);
-  srcPts.delete();dstPts.delete();matrix.delete();warped.delete();
-  return {canvas:result,detected:true};
- }finally{src.delete();gray.delete();blur.delete();edges.delete();kernel.delete();dilated.delete();contours.delete();hierarchy.delete();}
-}
-$('captureDocument').addEventListener('click',async()=>{
- const video=$('documentVideo');
- if(!video.videoWidth||!video.videoHeight){status('კამერა ჯერ მზად არ არის.');return;}
- const button=$('captureDocument');button.disabled=true;
- try{
-  const raw=document.createElement('canvas');raw.width=video.videoWidth;raw.height=video.videoHeight;
-  raw.getContext('2d').drawImage(video,0,0,raw.width,raw.height);
-  $('cameraHint').textContent='დოკუმენტის კიდეები იძებნება და ფოტო სწორდება...';
-  let scanned;
-  try{scanned=await straightenDocument(raw);}catch(error){throw error;}
-  const blob=await new Promise(resolve=>scanned.canvas.toBlob(resolve,'image/jpeg',.94));
-  if(!blob)throw new Error('ფოტოს დამუშავება ვერ მოხერხდა.');
-  const file=new File([blob],'document-'+Date.now()+'.jpg',{type:'image/jpeg'});
-  const capturedAt=Date.now();stopDocumentCamera();
-  try{status(scanned.detected?'დოკუმენტი გასწორდა და ინახება...':'კიდეები ვერ ამოიცნო — ფოტო ორიგინალი ფორმით ინახება...');await upload(file,capturedAt);status(scanned.detected?'გასწორებული დოკუმენტი შენახულია.':'დოკუმენტი შენახულია.');await loadDocuments();}
-  catch(error){status(error.message);}
- }catch(error){status(error.message);$('cameraHint').textContent='მოათავსე დოკუმენტი ჩარჩოში და გადაიღე';}
- finally{button.disabled=false;}
+$('openDocumentCamera').addEventListener('click',()=>$('cameraInput').click());
+$('cameraInput').addEventListener('change',async event=>{
+ const file=event.target.files&&event.target.files[0];event.target.value='';
+ if(!file)return;
+ try{const capturedAt=Date.now();status('დოკუმენტი მუშავდება და ინახება...');await upload(file,capturedAt);status('დოკუმენტი შენახულია.');await loadDocuments();}
+ catch(error){status(error.message);}
 });
 async function loadDocuments(){
  try{status('იტვირთება...');const result=await api('documents-list');items=result.items||[];render();status('შენახულია: '+items.length+' დოკუმენტი.');}
