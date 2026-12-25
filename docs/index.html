@@ -22,6 +22,7 @@ button:disabled{opacity:.45;cursor:default}.cameraLabel{display:inline-flex;alig
 .docName{font-size:13px;overflow-wrap:anywhere}.docDate{font-size:11px;color:var(--muted);margin:4px 0 8px}
 .doc button{width:100%;padding:8px;font-size:12px}.topActions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 #empty{text-align:center;color:var(--muted);padding:30px 8px}
+#infoOverlay{display:none;position:fixed;inset:0;z-index:20;background:#000b;align-items:center;justify-content:center;padding:22px}#infoOverlay.show{display:flex}#infoBox{width:min(100%,360px);background:#10232f;border:1px solid var(--blue);border-radius:15px;padding:20px;box-shadow:0 0 20px #2999df55}#infoBox h2{margin:0 0 14px;font-size:19px}#infoBox p{margin:9px 0;color:var(--text)}#infoBox button{width:100%;margin-top:12px}
 @media(max-width:480px){body{padding:12px 10px 30px}h1{font-size:20px}#documents{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" defer></script>
@@ -50,6 +51,7 @@ button:disabled{opacity:.45;cursor:default}.cameraLabel{display:inline-flex;alig
   <div id="empty">ჯერ დოკუმენტები არ არის.</div>
   <div id="documents"></div>
 </section>
+<div id="infoOverlay" role="dialog" aria-modal="true" aria-labelledby="infoTitle"><div id="infoBox"><h2 id="infoTitle">ფოტოს ინფორმაცია</h2><p id="infoSize"></p><p id="infoDate"></p><button type="button" id="closeInfo">დახურვა</button></div></div>
 </main>
 <script>
 (function(){
@@ -79,16 +81,16 @@ async function compress(file){
  if(!blob||blob.size>1000000)throw new Error('ფოტო ძალიან დიდია. გადაიღე უფრო ახლოდან ან დაბალი გარჩევადობით.');
  return blob;
 }
-async function upload(file){
+async function upload(file,capturedAt){
  const blob=await compress(file);
  const dataUrl=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result||''));reader.onerror=()=>reject(new Error('ფოტოს წაკითხვა ვერ მოხერხდა'));reader.readAsDataURL(blob)});
- await api('documents-upload',{name:file.name||'დოკუმენტი',dataUrl});
+ await api('documents-upload',{name:file.name||'დოკუმენტი',dataUrl,sizeBytes:blob.size,capturedAt});
 }
 $('cameraInput').addEventListener('change',async event=>{
- const files=Array.from(event.target.files||[]);event.target.value='';
+ const files=Array.from(event.target.files||[]);const capturedAt=Date.now();event.target.value='';
  if(!files.length)return;
  for(let n=0;n<files.length;n++){
-  try{status('ინახება '+(n+1)+' / '+files.length+' ...');await upload(files[n]);}
+  try{status('ინახება '+(n+1)+' / '+files.length+' ...');await upload(files[n],capturedAt+n);}
   catch(error){status(error.message);return;}
  }
  status('ყველა ფოტო შენახულია.');await loadDocuments();
@@ -103,7 +105,7 @@ function render(){
  const root=$('documents');root.innerHTML='';
  for(const item of items){
   const card=document.createElement('article');card.className='doc';
-  const img=document.createElement('img');img.alt='დოკუმენტის ფოტო';img.loading='lazy';img.src='data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="160" height="140"%3E%3Crect width="100%25" height="100%25" fill="%23e8edf0"/%3E%3C/svg%3E';
+  const img=document.createElement('img');img.alt='დოკუმენტის ფოტო';img.loading='lazy';let holdTimer=null;const startHold=()=>{holdTimer=setTimeout(()=>showInfo(item),550)};const cancelHold=()=>{if(holdTimer){clearTimeout(holdTimer);holdTimer=null}};img.addEventListener('pointerdown',startHold);img.addEventListener('pointerup',cancelHold);img.addEventListener('pointerleave',cancelHold);img.addEventListener('pointercancel',cancelHold);img.addEventListener('contextmenu',event=>event.preventDefault());img.src='data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="160" height="140"%3E%3Crect width="100%25" height="100%25" fill="%23e8edf0"/%3E%3C/svg%3E';
   const head=document.createElement('div');head.className='docHead';
   const check=document.createElement('input');check.type='checkbox';check.className='docCheck';check.dataset.id=item.id;check.setAttribute('aria-label','მონიშნე დოკუმენტი');
   const name=document.createElement('div');name.className='docName';name.textContent=item.name||'დოკუმენტი';head.append(check,name);
@@ -114,6 +116,8 @@ function render(){
  }
 }
 async function getImage(id){const result=await api('documents-image',{id});return 'data:'+result.mime+';base64,'+result.data}
+async function showInfo(item){try{const result=await api('documents-image',{id:item.id});const bytes=Number(result.sizeBytes)||Math.max(0,Math.floor((result.data||'').length*3/4)-((result.data||'').endsWith('==')?2:(result.data||'').endsWith('=')?1:0));$('infoSize').textContent='ზომა: '+(bytes/1024).toFixed(2)+' KB';$('infoDate').textContent='გადაღებულია: '+dateText(result.capturedAt||item.createdAt);$('infoOverlay').classList.add('show')}catch(error){status(error.message)}}
+$('closeInfo').addEventListener('click',()=>$('infoOverlay').classList.remove('show'));$('infoOverlay').addEventListener('click',event=>{if(event.target===$('infoOverlay'))$('infoOverlay').classList.remove('show')});
 async function downloadOne(item){
  try{status('ფოტო იტვირთება...');const url=await getImage(item.id);const a=document.createElement('a');a.href=url;a.download=safeName(item.name||'document')+'-'+item.id+'.jpg';document.body.appendChild(a);a.click();a.remove();status('ჩამოტვირთვა მზადაა.');}
  catch(error){status(error.message)}
