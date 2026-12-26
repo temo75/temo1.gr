@@ -2011,9 +2011,19 @@ async function sendVideoCallPush(repeat=false){
 function startVideoCallPushRepeat(){
  if(callPushTimer)clearInterval(callPushTimer);
  callPushTimer=null;
- if(callPushBusy||!activeCall||callSide!=='caller')return;
- callPushBusy=true;
- sendVideoCallPush(false).finally(()=>{callPushBusy=false});
+ if(!activeCall||callSide!=='caller')return;
+ const send=repeat=>{
+  if(callPushBusy||!activeCall||callSide!=='caller'||callAnsweredAt)return;
+  callPushBusy=true;
+  sendVideoCallPush(repeat).finally(()=>{callPushBusy=false});
+ };
+ send(false);
+ callPushTimer=setInterval(()=>{
+  if(!activeCall||callSide!=='caller'||callAnsweredAt){
+   clearInterval(callPushTimer);callPushTimer=null;return;
+  }
+  send(true);
+ },20000);
 }
 async function beginVideo(){
  if(!selectedPerson||!contacts.some(x=>x.id===selectedPerson.id))return;
