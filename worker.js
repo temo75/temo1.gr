@@ -634,7 +634,7 @@ export default {
               renotify: true,
               requireInteraction: true,
               url: "https://temo1.gr/messenger.html"
-            }, env, 120);
+            }, env, 180);
             if (response.ok) sent++;
             else {
               failed++;
