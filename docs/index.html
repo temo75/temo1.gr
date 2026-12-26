@@ -149,26 +149,34 @@ function loadImageWithTimeout(image,src,label){
 let documentScanWorker=null,documentScanReady=null;
 let documentOpenCvPromise=null;
 async function createDocumentScanWorker(){
- if(window.cv&&window.cv.Mat)return window.cv;
+ const getOpenCv=()=>{try{if(typeof cv!=='undefined'&&cv)return cv}catch(e){}return window.cv||null};
+ let current=getOpenCv();
+ if(current instanceof Promise)current=await current;
+ if(current&&typeof current.Mat==='function')return current;
  if(documentOpenCvPromise)return documentOpenCvPromise;
  documentOpenCvPromise=new Promise((resolve,reject)=>{
-  let settled=false;
-  const timeout=setTimeout(()=>finish(new Error('OpenCV-ის ჩატვირთვას დრო გაუვიდა. შეამოწმე ინტერნეტი და სცადე თავიდან.')),45000);
-  function finish(error,value){if(settled)return;settled=true;clearTimeout(timeout);if(error)reject(error);else resolve(value)}
-  const script=document.createElement('script');
-  script.src='https://docs.opencv.org/4.x/opencv.js';
-  script.async=true;
-  script.onload=async()=>{
+  let settled=false,script=document.getElementById('temoOpenCvScript');
+  const started=Date.now();
+  function finish(error,value){if(settled)return;settled=true;clearTimeout(timeout);clearTimeout(pollTimer);if(error)reject(error);else resolve(value)}
+  async function checkReady(){
+   if(settled)return;
    try{
-    let loaded=window.cv;
-    if(loaded instanceof Promise)loaded=await loaded;
-    if(!loaded||!loaded.Mat)throw new Error('OpenCV ჩაიტვირთა, მაგრამ სკანერის ბიბლიოთეკა მზად არ არის.');
-    window.cv=loaded;
-    finish(null,loaded);
-   }catch(error){finish(new Error(error&&error.message?error.message:'OpenCV ვერ მომზადდა.'))}
-  };
-  script.onerror=()=>finish(new Error('OpenCV მოდული ვერ ჩაიტვირთა. ინტერნეტკავშირი შეამოწმე.'));
-  document.head.appendChild(script);
+    let candidate=getOpenCv();
+    if(candidate instanceof Promise)candidate=await candidate;
+    if(candidate&&typeof candidate.Mat==='function'){window.cv=candidate;finish(null,candidate);return}
+   }catch(error){finish(new Error('OpenCV-ის ინიციალიზაცია ვერ მოხერხდა: '+(error.message||error)));return}
+   if(Date.now()-started>45000){finish(new Error('OpenCV ჩაიტვირთა, მაგრამ ბიბლიოთეკა მზად არ გახდა. სცადე გვერდის ხელახლა გახსნა.'));return}
+   pollTimer=setTimeout(checkReady,150);
+  }
+  const timeout=setTimeout(()=>finish(new Error('OpenCV-ის ჩატვირთვას დრო გაუვიდა.')),50000);
+  let pollTimer=setTimeout(checkReady,0);
+  window.Module=window.Module||{};
+  window.Module.onRuntimeInitialized=function(){checkReady()};
+  if(!script){
+   script=document.createElement('script');script.id='temoOpenCvScript';script.src='https://docs.opencv.org/4.x/opencv.js';script.async=true;
+   script.onerror=()=>finish(new Error('OpenCV მოდული ვერ ჩაიტვირთა. ინტერნეტკავშირი შეამოწმე.'));
+   document.head.appendChild(script);
+  }
  });
  try{return await documentOpenCvPromise}
  catch(error){documentOpenCvPromise=null;throw error}
