@@ -1791,6 +1791,7 @@ function showVideo(title){$('videoTitle').textContent=title;localVideo.style.rem
 localVideo.addEventListener('playing',()=>{if(activeCall&&callSide==='callee'&&!videoStage.classList.contains('remote-live'))videoStage.classList.add('local-preview-live')});
 remoteVideo.addEventListener('playing',()=>{videoStage.classList.remove('local-preview-live');videoStage.classList.add('remote-live')});
 remoteVideo.addEventListener('emptied',()=>videoStage.classList.remove('remote-live'));
+['playing','waiting','stalled','pause','emptied','error'].forEach(eventName=>remoteVideo.addEventListener(eventName,()=>console.info('[TEMO VIDEO DIAG]',new Date().toISOString(),{side:callSide,event:'remote-video-'+eventName,readyState:remoteVideo.readyState,networkState:remoteVideo.networkState,videoWidth:remoteVideo.videoWidth,videoHeight:remoteVideo.videoHeight,paused:remoteVideo.paused,srcObjectTracks:remoteVideo.srcObject?.getTracks?.().map(t=>({kind:t.kind,readyState:t.readyState,muted:t.muted}))||[]})));
 let activeCameraFacing='user',cameraSwitchBusy=false,lastPreviewTap=0;
 async function startMedia(){
  if(!navigator.mediaDevices?.getUserMedia)throw new Error('კამერა/მიკროფონი მიუწვდომელია. გახსენი საიტი HTTPS-ით.');
@@ -1903,13 +1904,21 @@ async function makePeer(turnConfig=null){
  if(!turnConfig)turnConfig=await call('turnCredentials');
  if(!Array.isArray(turnConfig?.iceServers)||!turnConfig.iceServers.length)throw new Error('TURN სერვერი ვერ ჩაიტვირთა');
  pc=new RTCPeerConnection({iceServers:turnConfig.iceServers});
+ const videoDiag=(event,details={})=>console.info('[TEMO VIDEO DIAG]',new Date().toISOString(),{side:callSide,callId:activeCall?.id||'',event,...details});
  localStream.getTracks().forEach(t=>pc.addTrack(t,localStream));
  startVideoQualityMonitor(pc);
- pc.ontrack=e=>{if(e.streams&&e.streams[0]){if(remoteVideo.srcObject!==e.streams[0])remoteVideo.srcObject=e.streams[0]}else{if(!remoteVideo.srcObject)remoteVideo.srcObject=new MediaStream();if(!remoteVideo.srcObject.getTracks().some(t=>t.id===e.track.id))remoteVideo.srcObject.addTrack(e.track)}remoteVideo.play().catch(()=>{});showStatus('მეორე მხარის ვიდეო მიღებულია')};
+ pc.ontrack=e=>{
+  videoDiag('remote-track',{kind:e.track.kind,id:e.track.id,readyState:e.track.readyState,muted:e.track.muted,streams:(e.streams||[]).map(st=>st.id)});
+  e.track.addEventListener('mute',()=>videoDiag('remote-track-mute',{kind:e.track.kind,id:e.track.id,readyState:e.track.readyState}));
+  e.track.addEventListener('unmute',()=>videoDiag('remote-track-unmute',{kind:e.track.kind,id:e.track.id,readyState:e.track.readyState}));
+  e.track.addEventListener('ended',()=>videoDiag('remote-track-ended',{kind:e.track.kind,id:e.track.id}));
+  if(e.streams&&e.streams[0]){if(remoteVideo.srcObject!==e.streams[0])remoteVideo.srcObject=e.streams[0]}else{if(!remoteVideo.srcObject)remoteVideo.srcObject=new MediaStream();if(!remoteVideo.srcObject.getTracks().some(t=>t.id===e.track.id))remoteVideo.srcObject.addTrack(e.track)}
+  remoteVideo.play().catch(err=>videoDiag('remote-video-play-error',{message:err?.message||String(err)}));showStatus('მეორე მხარის ვიდეო მიღებულია')
+ };
  iceCandidateQueue=Promise.resolve();
-  pc.onicecandidate=e=>{if(e.candidate&&activeCall)iceCandidateQueue=iceCandidateQueue.then(()=>call('callSet',{callId:activeCall.id,field:'candidate',value:e.candidate.toJSON()})).catch(err=>console.warn('ICE candidate send:',err))};
- pc.oniceconnectionstatechange=()=>{if(pc){const state=pc.iceConnectionState;console.log('ICE state:',state);if(['failed','disconnected'].includes(state))showStatus('ვიდეოკავშირის პრობლემა: '+state);else if($('status').textContent.startsWith('ICE:'))showStatus('')}};
- pc.onconnectionstatechange=()=>{if(pc){console.log('Peer state:',pc.connectionState);if(['failed','disconnected'].includes(pc.connectionState))showStatus('ვიდეოკავშირის პრობლემა: '+pc.connectionState)}};
+ pc.onicecandidate=e=>{if(e.candidate&&activeCall)iceCandidateQueue=iceCandidateQueue.then(()=>call('callSet',{callId:activeCall.id,field:'candidate',value:e.candidate.toJSON()})).catch(err=>console.warn('ICE candidate send:',err))};
+ pc.oniceconnectionstatechange=()=>{if(pc){const state=pc.iceConnectionState;videoDiag('ice-state',{state,connectionState:pc.connectionState,signalingState:pc.signalingState});console.log('ICE state:',state);if(['failed','disconnected'].includes(state))showStatus('ვიდეოკავშირის პრობლემა: '+state);else if($('status').textContent.startsWith('ICE:'))showStatus('')}};
+ pc.onconnectionstatechange=()=>{if(pc){videoDiag('peer-state',{state:pc.connectionState,iceState:pc.iceConnectionState,signalingState:pc.signalingState});console.log('Peer state:',pc.connectionState);if(['failed','disconnected'].includes(pc.connectionState))showStatus('ვიდეოკავშირის პრობლემა: '+pc.connectionState)}};
 }
 async function closeVideoCallPush(){try{if(!('serviceWorker'in navigator))return;const reg=await navigator.serviceWorker.ready;const notes=await reg.getNotifications();notes.filter(n=>String(n.tag||'').startsWith('temo-video-call')).forEach(n=>n.close())}catch(e){}}
 async function sendVideoCallPushStop(call){if(!call||callSide!=='caller')return;const targetId=String(call.targetId||selectedPerson?.id||'');if(!targetId)return;try{await fetch('https://temo-ai.temo75elia.workers.dev',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'push-video-call-stop',userId:uid,targetId,callId:call.id,sessionToken:getToken()})})}catch(e){console.warn('Video call Push stop:',e)}}
