@@ -34,7 +34,6 @@ button:disabled{opacity:.45;cursor:default}.cameraLabel{display:inline-flex;alig
 <section class="panel">
   <button type="button" class="cameraLabel" id="openDocumentCamera">📷 ტელეფონის კამერის გახსნა</button>
   <input id="cameraInput" type="file" accept="image/*" capture="environment">
-  <div class="hint">გადაიღე ერთი დოკუმენტი, შემდეგ ისევ დააჭირე კამერას. თითოეული ფოტო ავტომატურად შეინახება თარიღით. შეგიძლია რამდენიც გინდა დაამატო.</div>
   <div id="status" role="status"></div>
 </section>
 <section class="panel">
@@ -44,7 +43,6 @@ button:disabled{opacity:.45;cursor:default}.cameraLabel{display:inline-flex;alig
     <button type="button" id="downloadPDF" onclick="downloadPDF()">PDF-ად ჩამოტვირთვა</button>
     <button type="button" id="downloadAll" onclick="downloadAll()">ყველას ZIP-ად ჩამოტვირთვა</button>
   </div>
-  <div class="hint">მონიშნე სასურველი დოკუმენტები. „დატოვება“ არაფერს შლის — შენახული ფოტოები აქ დარჩება.</div>
 </section>
 <section class="panel">
   <div id="countRow"><div id="count" class="hint">დოკუმენტები: 0</div><input type="checkbox" id="selectAllDocuments" aria-label="ყველა დოკუმენტის მონიშვნა" title="ყველას მონიშვნა"><button type="button" id="deleteSelected">მონიშნულის წაშლა</button></div>
