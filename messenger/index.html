@@ -1143,11 +1143,15 @@ const getToken=()=>localStorage.getItem('temoFirebaseBridgeSession')||'';
 const $=id=>document.getElementById(id);
 const videoDiagEntries=[];
 function recordVideoDiag(event,details={}){
- const row={time:new Date().toLocaleTimeString(),side:callSide||'pending',event,...details};
+ const row={time:new Date().toISOString(),side:callSide||'pending',event,...details};
  videoDiagEntries.push(row);if(videoDiagEntries.length>180)videoDiagEntries.shift();
  const out=$('temoVideoDiagLog');if(out)out.textContent=videoDiagEntries.map(x=>JSON.stringify(x)).join('\\n');
  const panel=$('temoVideoDiag');if(panel)panel.open=true;
  console.info('[TEMO VIDEO DIAG]',row);
+ const session=getToken(),userId=localStorage.getItem('temoWorkTrackerUserId')||uid;
+ if(session&&userId){
+  fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},keepalive:true,body:JSON.stringify({action:'video-diag',sessionToken:session,userId,entry:row})}).catch(e=>console.warn('[TEMO VIDEO DIAG SEND]',e?.message||e));
+ }
 }
 $('temoVideoDiagCopy')?.addEventListener('click',async()=>{
  const content=videoDiagEntries.map(x=>JSON.stringify(x)).join('\\n');
