@@ -179,18 +179,54 @@ async function createDocumentScanWorker(){
  try{return await documentOpenCvPromise}
  catch(error){documentOpenCvPromise=null;throw error}
 }
+function drawMappedTriangle(ctx, image, source, target){
+ const [s0,s1,s2]=source,[t0,t1,t2]=target;
+ const den=s0.x*(s1.y-s2.y)+s1.x*(s2.y-s0.y)+s2.x*(s0.y-s1.y);
+ if(Math.abs(den)<1e-6)return;
+ const a=(t0.x*(s1.y-s2.y)+t1.x*(s2.y-s0.y)+t2.x*(s0.y-s1.y))/den;
+ const c=(t0.x*(s2.x-s1.x)+t1.x*(s0.x-s2.x)+t2.x*(s1.x-s0.x))/den;
+ const e=(t0.x*(s1.x*s2.y-s2.x*s1.y)+t1.x*(s2.x*s0.y-s0.x*s2.y)+t2.x*(s0.x*s1.y-s1.x*s0.y))/den;
+ const b=(t0.y*(s1.y-s2.y)+t1.y*(s2.y-s0.y)+t2.y*(s0.y-s1.y))/den;
+ const d=(t0.y*(s2.x-s1.x)+t1.y*(s0.x-s2.x)+t2.y*(s1.x-s0.x))/den;
+ const f=(t0.y*(s1.x*s2.y-s2.x*s1.y)+t1.y*(s2.x*s0.y-s0.x*s2.y)+t2.y*(s0.x*s1.y-s1.x*s0.y))/den;
+ ctx.save();ctx.beginPath();ctx.moveTo(t0.x,t0.y);ctx.lineTo(t1.x,t1.y);ctx.lineTo(t2.x,t2.y);ctx.closePath();ctx.clip();
+ ctx.setTransform(a,b,c,d,e,f);ctx.drawImage(image,0,0);ctx.restore();
+}
+function warpDocumentWithCanvas(image,corners,sourceWidth,sourceHeight){
+ const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+ const outW=Math.max(1,Math.min(2200,Math.round(Math.max(dist(corners[0],corners[1]),dist(corners[3],corners[2])))));
+ const outH=Math.max(1,Math.min(3200,Math.round(Math.max(dist(corners[0],corners[3]),dist(corners[1],corners[2])))));
+ if(outW<100||outH<100)throw new Error('ქაღალდის კუთხეები არასწორადაა მონიშნული.');
+ const output=document.createElement('canvas');output.width=outW;output.height=outH;
+ const ctx=output.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,outW,outH);
+ const grid=14,src=(u,v)=>{const [tl,tr,br,bl]=corners;return{x:(1-u)*(1-v)*tl.x+u*(1-v)*tr.x+u*v*br.x+(1-u)*v*bl.x,y:(1-u)*(1-v)*tl.y+u*(1-v)*tr.y+u*v*br.y+(1-u)*v*bl.y}};
+ for(let y=0;y<grid;y++)for(let x=0;x<grid;x++){
+  const u0=x/grid,u1=(x+1)/grid,v0=y/grid,v1=(y+1)/grid;
+  const p00=src(u0,v0),p10=src(u1,v0),p11=src(u1,v1),p01=src(u0,v1);
+  const q00={x:u0*outW,y:v0*outH},q10={x:u1*outW,y:v0*outH},q11={x:u1*outW,y:v1*outH},q01={x:u0*outW,y:v1*outH};
+  drawMappedTriangle(ctx,image,[p00,p10,p11],[q00,q10,q11]);
+  drawMappedTriangle(ctx,image,[p00,p11,p01],[q00,q11,q01]);
+ }
+ return new Promise((resolve,reject)=>output.toBlob(blob=>blob?resolve({buffer:null,blob,width:outW,height:outH,detected:true,manual:true}):reject(new Error('გასწორებული ფოტოს შექმნა ვერ მოხერხდა.')),'image/jpeg',.96));
+}
 async function scanDocumentInBackground(image,points=null){
- const cv=await createDocumentScanWorker();
  const maxSide=1800,scale=Math.min(1,maxSide/Math.max(image.naturalWidth||image.width,image.naturalHeight||image.height));
  const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round((image.naturalWidth||image.width)*scale));canvas.height=Math.max(1,Math.round((image.naturalHeight||image.height)*scale));
  const ctx=canvas.getContext('2d',{willReadFrequently:true});ctx.drawImage(image,0,0,canvas.width,canvas.height);
+ let cv=null;
+ try{cv=await createDocumentScanWorker()}catch(error){cv=null}
+ if(!cv&&!Array.isArray(points))return{buffer:null,width:canvas.width,height:canvas.height,detected:false,needsManual:true};
+ const normalized=Array.isArray(points)&&points.length===4?points.map(p=>({x:Math.max(0,Math.min(1,Number(p.x)))*canvas.width,y:Math.max(0,Math.min(1,Number(p.y)))*canvas.height})):null;
+ if(!cv&&normalized){
+  const result=await warpDocumentWithCanvas(canvas,normalized,canvas.width,canvas.height);
+  result.buffer=await result.blob.arrayBuffer();delete result.blob;return result;
+ }
  let src=null,gray=null,blur=null,kernel=null,from=null,to=null,transform=null,warped=null;
  try{
   src=cv.imread(canvas);gray=new cv.Mat();blur=new cv.Mat();kernel=cv.Mat.ones(5,5,cv.CV_8U);
   let corners=null,detected=false;
-  if(Array.isArray(points)&&points.length===4){
-   corners=points.map(p=>({x:Math.max(0,Math.min(canvas.width-1,Number(p.x)*canvas.width)),y:Math.max(0,Math.min(canvas.height-1,Number(p.y)*canvas.height))}));detected=true;
-  }else{
+  if(normalized){corners=normalized;detected=true}
+  else{
    cv.cvtColor(src,gray,cv.COLOR_RGBA2GRAY);cv.GaussianBlur(gray,blur,new cv.Size(5,5),0);
    const passes=[];const edge=new cv.Mat();cv.Canny(blur,edge,35,120);passes.push(edge);const edge2=new cv.Mat();cv.Canny(blur,edge2,70,190);passes.push(edge2);const th=new cv.Mat();cv.adaptiveThreshold(blur,th,255,cv.ADAPTIVE_THRESH_GAUSSIAN_C,cv.THRESH_BINARY,41,11);passes.push(th);const th2=new cv.Mat();cv.adaptiveThreshold(blur,th2,255,cv.ADAPTIVE_THRESH_GAUSSIAN_C,cv.THRESH_BINARY_INV,41,11);passes.push(th2);
    let bestScore=-1;
@@ -271,11 +307,9 @@ async function downloadPDF(){
    status('ფოტოს გახსნა '+(n+1)+' / '+selected.length+' ...');
    const probe=new Image();
    await loadImageWithTimeout(probe,dataUrl,'ფოტო '+(n+1));
-   status('ფონური სკანერის მომზადება ...');
-   await createDocumentScanWorker();
-   status('ქაღალდის კიდეების პოვნა ფონურად '+(n+1)+' / '+selected.length+' ...');
+   status('ქაღალდის კიდეების ავტომატური პოვნა '+(n+1)+' / '+selected.length+' ...');
    let scanned=await scanDocumentInBackground(probe);
-   if(!scanned.detected){const points=await requestManualCorners(probe);if(!points)throw new Error('PDF-ის შექმნა შეწყდა. ფოტო უცვლელად დარჩა.');status('ხელით მონიშნული კუთხეების გასწორება ...');scanned=await scanDocumentInBackground(probe,points);if(!scanned.detected)throw new Error('ქაღალდის გასწორება ვერ მოხერხდა.');}
+   if(!scanned.detected){status('ავტომატური გასწორება ვერ მოხერხდა — მონიშნე ოთხი კუთხე.');const points=await requestManualCorners(probe);if(!points)throw new Error('PDF-ის შექმნა შეწყდა. ფოტო უცვლელად დარჩა.');status('ხელით მონიშნული კუთხეების გასწორება ...');scanned=await scanDocumentInBackground(probe,points);if(!scanned.detected)throw new Error('ქაღალდის გასწორება ვერ მოხერხდა.');}
    status('PDF გვერდის მომზადება '+(n+1)+' / '+selected.length+' ...');
    const orientation=scanned.width>scanned.height?'landscape':'portrait';
    if(!pdf)pdf=new window.jspdf.jsPDF({orientation,unit:'pt',format:'a4',compress:true});
