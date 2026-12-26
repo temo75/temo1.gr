@@ -147,39 +147,55 @@ function loadImageWithTimeout(image,src,label){
  });
 }
 let documentScanWorker=null,documentScanReady=null;
-function createDocumentScanWorker(){
- if(documentScanWorker)return documentScanReady;
- const source="let cvReady=false;\nself.Module={onRuntimeInitialized:function(){cvReady=true;self.postMessage({type:'ready'})},onAbort:function(reason){self.postMessage({type:'fatal',error:String(reason||'OpenCV failed')})}};\nimportScripts('https://docs.opencv.org/4.x/opencv.js');\nself.onmessage=async function(event){\n const msg=event.data||{};if(msg.type!=='process')return;\n let src=null,gray=null,blur=null,kernel=null,bitmap=msg.bitmap;\n try{\n  if(!cvReady)throw new Error('OpenCV ჯერ მზად არ არის');\n  const maxSide=1800,scale=Math.min(1,maxSide/Math.max(bitmap.width,bitmap.height));\n  const canvas=new OffscreenCanvas(Math.max(1,Math.round(bitmap.width*scale)),Math.max(1,Math.round(bitmap.height*scale)));\n  const ctx=canvas.getContext('2d',{willReadFrequently:true});ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);\n  const imageData=ctx.getImageData(0,0,canvas.width,canvas.height);\n  src=cv.matFromImageData(imageData);gray=new cv.Mat();blur=new cv.Mat();kernel=cv.Mat.ones(5,5,cv.CV_8U);\n  let corners=null,detected=false;\n  if(Array.isArray(msg.points)&&msg.points.length===4){\n   corners=msg.points.map(p=>({x:Math.max(0,Math.min(canvas.width-1,Number(p.x)*canvas.width)),y:Math.max(0,Math.min(canvas.height-1,Number(p.y)*canvas.height))}));\n   detected=true;\n  }else{\n   cv.cvtColor(src,gray,cv.COLOR_RGBA2GRAY);cv.GaussianBlur(gray,blur,new cv.Size(5,5),0);\n   const passes=[];\n   const edge=new cv.Mat();cv.Canny(blur,edge,35,120);passes.push(edge);\n   const edge2=new cv.Mat();cv.Canny(blur,edge2,70,190);passes.push(edge2);\n   const th=new cv.Mat();cv.adaptiveThreshold(blur,th,255,cv.ADAPTIVE_THRESH_GAUSSIAN_C,cv.THRESH_BINARY,41,11);passes.push(th);\n   const th2=new cv.Mat();cv.adaptiveThreshold(blur,th2,255,cv.ADAPTIVE_THRESH_GAUSSIAN_C,cv.THRESH_BINARY_INV,41,11);passes.push(th2);\n   let bestScore=-1;\n   for(const mask of passes){\n    const closed=new cv.Mat();cv.morphologyEx(mask,closed,cv.MORPH_CLOSE,kernel,new cv.Point(-1,-1),2);\n    const found=new cv.MatVector(),hierarchy=new cv.Mat();cv.findContours(closed,found,hierarchy,cv.RETR_EXTERNAL,cv.CHAIN_APPROX_SIMPLE);\n    const candidates=[];\n    for(let i=0;i<found.size();i++){const contour=found.get(i),area=Math.abs(cv.contourArea(contour));if(area>canvas.width*canvas.height*.18&&area<canvas.width*canvas.height*.96)candidates.push({contour,area});else contour.delete()}\n    candidates.sort((a,b)=>b.area-a.area);\n    for(const c of candidates.slice(0,35)){\n     const perimeter=cv.arcLength(c.contour,true),approx=new cv.Mat();cv.approxPolyDP(c.contour,approx,.02*perimeter,true);\n     if(approx.rows===4&&cv.isContourConvex(approx)){\n      const pts=[];for(let j=0;j<4;j++)pts.push({x:approx.intAt(j,0),y:approx.intAt(j,1)});\n      const cx=pts.reduce((v,p)=>v+p.x,0)/4,cy=pts.reduce((v,p)=>v+p.y,0)/4;\n      pts.sort((a,b)=>Math.atan2(a.y-cy,a.x-cx)-Math.atan2(b.y-cy,b.x-cx));\n      let first=0;for(let j=1;j<4;j++)if(pts[j].x+pts[j].y<pts[first].x+pts[first].y)first=j;\n      const ordered=pts.slice(first).concat(pts.slice(0,first)),dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);\n      const sides=ordered.map((v,i)=>dist(v,ordered[(i+1)%4]));\n      const w=Math.max(sides[0],sides[2]),h=Math.max(sides[1],sides[3]),ratio=Math.min(w,h)/Math.max(w,h),areaRatio=c.area/(canvas.width*canvas.height);\n      const angles=ordered.map((v,i)=>{const prev=ordered[(i+3)%4],next=ordered[(i+1)%4],u={x:prev.x-v.x,y:prev.y-v.y},z={x:next.x-v.x,y:next.y-v.y};return Math.acos(Math.max(-1,Math.min(1,(u.x*z.x+u.y*z.y)/(Math.hypot(u.x,u.y)*Math.hypot(z.x,z.y)))))*180/Math.PI});\n      const angleError=angles.reduce((sum,a)=>sum+Math.abs(90-a),0)/4;\n      const valid=ratio>.42&&ratio<.91&&areaRatio>.22&&areaRatio<.94&&Math.min(...sides)>canvas.width*.12&&Math.max(...angles)<135&&Math.min(...angles)>45;\n      if(valid){const score=areaRatio*100-angleError*.45-Math.abs(ratio-.707)*8;if(score>bestScore){bestScore=score;corners=ordered}}\n     }\n     approx.delete();c.contour.delete();\n    }\n    for(const c of candidates.slice(35))c.contour.delete();found.delete();hierarchy.delete();closed.delete();mask.delete();\n   }\n   if(corners&&bestScore>12)detected=true;else corners=null;\n  }\n  if(!corners){const blob=await canvas.convertToBlob({type:'image/jpeg',quality:.94}),buffer=await blob.arrayBuffer();self.postMessage({type:'done',buffer,width:canvas.width,height:canvas.height,detected:false},[buffer]);return}\n  const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);\n  const width=Math.max(dist(corners[0],corners[1]),dist(corners[3],corners[2]));\n  const height=Math.max(dist(corners[0],corners[3]),dist(corners[1],corners[2]));\n  if(width<100||height<100)throw new Error('ქაღალდის კუთხეები არასწორადაა მონიშნული.');\n  const outW=Math.max(1,Math.min(3000,Math.round(width))),outH=Math.max(1,Math.min(4200,Math.round(height)));\n  const from=cv.matFromArray(4,1,cv.CV_32FC2,corners.flatMap(p=>[p.x,p.y]));\n  const to=cv.matFromArray(4,1,cv.CV_32FC2,[0,0,outW-1,0,outW-1,outH-1,0,outH-1]);\n  const transform=cv.getPerspectiveTransform(from,to),warped=new cv.Mat();\n  cv.warpPerspective(src,warped,transform,new cv.Size(outW,outH),cv.INTER_CUBIC,cv.BORDER_REPLICATE);\n  const output=new OffscreenCanvas(outW,outH);cv.imshow(output,warped);\n  const blob=await output.convertToBlob({type:'image/jpeg',quality:.96}),buffer=await blob.arrayBuffer();\n  self.postMessage({type:'done',buffer,width:outW,height:outH,detected,manual:Array.isArray(msg.points)},[buffer]);\n  from.delete();to.delete();transform.delete();warped.delete();\n }catch(error){self.postMessage({type:'error',error:error&&error.message?error.message:String(error)})}\n finally{if(bitmap&&bitmap.close)bitmap.close();if(src)src.delete();if(gray)gray.delete();if(blur)blur.delete();if(kernel)kernel.delete()}\n};";
- const blob=new Blob([source],{type:'text/javascript'});
- const workerUrl=URL.createObjectURL(blob);
- documentScanWorker=new Worker(workerUrl);
- URL.revokeObjectURL(workerUrl);
- documentScanReady=new Promise((resolve,reject)=>{
-  const timeout=setTimeout(()=>reject(new Error('ფონური სკანერის ჩატვირთვას დრო გაუვიდა.')),25000);
-  documentScanWorker.onmessage=event=>{
-   const data=event.data||{};
-   if(data.type==='ready'){clearTimeout(timeout);resolve()}
-   else if(data.type==='fatal'){clearTimeout(timeout);reject(new Error('სკანერის მოდული ვერ ჩაიტვირთა.'))}
-  };
-  documentScanWorker.onerror=()=>{clearTimeout(timeout);reject(new Error('ფონური სკანერი ვერ გაეშვა.'))};
+let documentOpenCvPromise=null;
+async function createDocumentScanWorker(){
+ if(window.cv&&window.cv.Mat)return window.cv;
+ if(documentOpenCvPromise)return documentOpenCvPromise;
+ documentOpenCvPromise=new Promise((resolve,reject)=>{
+  const timeout=setTimeout(()=>reject(new Error('სკანერის მოდულის ჩატვირთვას დრო გაუვიდა.')),30000);
+  window.Module={onRuntimeInitialized:function(){clearTimeout(timeout);if(window.cv&&window.cv.Mat)resolve(window.cv);else reject(new Error('OpenCV ვერ მომზადდა.'))},onAbort:function(reason){clearTimeout(timeout);reject(new Error('OpenCV: '+String(reason||'ჩატვირთვის შეცდომა')))}};
+  const script=document.createElement('script');script.async=true;script.src='https://docs.opencv.org/4.x/opencv.js';
+  script.onerror=()=>{clearTimeout(timeout);reject(new Error('OpenCV მოდული ვერ ჩაიტვირთა.'))};
+  document.head.appendChild(script);
  });
- return documentScanReady;
+ return documentOpenCvPromise;
 }
 async function scanDocumentInBackground(image,points=null){
- await createDocumentScanWorker();
- const bitmap=await createImageBitmap(image);
- return new Promise((resolve,reject)=>{
-  const timeout=setTimeout(()=>reject(new Error('ფოტოს ფონური დამუშავება დროის ლიმიტს გასცდა.')),45000);
-  const previous=documentScanWorker.onmessage;
-  documentScanWorker.onmessage=event=>{
-   const data=event.data||{};
-   if(data.type==='ready'){if(previous)previous(event);return}
-   if(data.type==='done'){clearTimeout(timeout);resolve(data)}
-   if(data.type==='error'){clearTimeout(timeout);reject(new Error(data.error||'ფოტოს დამუშავება ვერ მოხერხდა.'))}
-   if(data.type==='fatal'){clearTimeout(timeout);reject(new Error('ფონური სკანერი შეწყდა.'))}
-  };
-  documentScanWorker.postMessage({type:'process',bitmap,points},[bitmap]);
- });
+ const cv=await createDocumentScanWorker();
+ const maxSide=1800,scale=Math.min(1,maxSide/Math.max(image.naturalWidth||image.width,image.naturalHeight||image.height));
+ const canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round((image.naturalWidth||image.width)*scale));canvas.height=Math.max(1,Math.round((image.naturalHeight||image.height)*scale));
+ const ctx=canvas.getContext('2d',{willReadFrequently:true});ctx.drawImage(image,0,0,canvas.width,canvas.height);
+ let src=null,gray=null,blur=null,kernel=null,from=null,to=null,transform=null,warped=null;
+ try{
+  src=cv.imread(canvas);gray=new cv.Mat();blur=new cv.Mat();kernel=cv.Mat.ones(5,5,cv.CV_8U);
+  let corners=null,detected=false;
+  if(Array.isArray(points)&&points.length===4){
+   corners=points.map(p=>({x:Math.max(0,Math.min(canvas.width-1,Number(p.x)*canvas.width)),y:Math.max(0,Math.min(canvas.height-1,Number(p.y)*canvas.height))}));detected=true;
+  }else{
+   cv.cvtColor(src,gray,cv.COLOR_RGBA2GRAY);cv.GaussianBlur(gray,blur,new cv.Size(5,5),0);
+   const passes=[];const edge=new cv.Mat();cv.Canny(blur,edge,35,120);passes.push(edge);const edge2=new cv.Mat();cv.Canny(blur,edge2,70,190);passes.push(edge2);const th=new cv.Mat();cv.adaptiveThreshold(blur,th,255,cv.ADAPTIVE_THRESH_GAUSSIAN_C,cv.THRESH_BINARY,41,11);passes.push(th);const th2=new cv.Mat();cv.adaptiveThreshold(blur,th2,255,cv.ADAPTIVE_THRESH_GAUSSIAN_C,cv.THRESH_BINARY_INV,41,11);passes.push(th2);
+   let bestScore=-1;
+   for(const mask of passes){
+    const closed=new cv.Mat(),found=new cv.MatVector(),hierarchy=new cv.Mat();cv.morphologyEx(mask,closed,cv.MORPH_CLOSE,kernel,new cv.Point(-1,-1),2);cv.findContours(closed,found,hierarchy,cv.RETR_EXTERNAL,cv.CHAIN_APPROX_SIMPLE);
+    const candidates=[];for(let i=0;i<found.size();i++){const contour=found.get(i),area=Math.abs(cv.contourArea(contour));if(area>canvas.width*canvas.height*.18&&area<canvas.width*canvas.height*.96)candidates.push({contour,area});else contour.delete()}candidates.sort((x,y)=>y.area-x.area);
+    for(const c of candidates.slice(0,35)){
+     const perimeter=cv.arcLength(c.contour,true),approx=new cv.Mat();cv.approxPolyDP(c.contour,approx,.02*perimeter,true);
+     if(approx.rows===4&&cv.isContourConvex(approx)){
+      const pts=[];for(let j=0;j<4;j++)pts.push({x:approx.intAt(j,0),y:approx.intAt(j,1)});const cx=pts.reduce((v,p)=>v+p.x,0)/4,cy=pts.reduce((v,p)=>v+p.y,0)/4;pts.sort((x,y)=>Math.atan2(x.y-cy,x.x-cx)-Math.atan2(y.y-cy,y.x-cx));let first=0;for(let j=1;j<4;j++)if(pts[j].x+pts[j].y<pts[first].x+pts[first].y)first=j;const ordered=pts.slice(first).concat(pts.slice(0,first)),dist=(x,y)=>Math.hypot(x.x-y.x,x.y-y.y),sides=ordered.map((p,i)=>dist(p,ordered[(i+1)%4])),w=Math.max(sides[0],sides[2]),h=Math.max(sides[1],sides[3]),ratio=Math.min(w,h)/Math.max(w,h),areaRatio=c.area/(canvas.width*canvas.height),angles=ordered.map((p,i)=>{const prev=ordered[(i+3)%4],next=ordered[(i+1)%4],u={x:prev.x-p.x,y:prev.y-p.y},v={x:next.x-p.x,y:next.y-p.y};return Math.acos(Math.max(-1,Math.min(1,(u.x*v.x+u.y*v.y)/(Math.hypot(u.x,u.y)*Math.hypot(v.x,v.y)))))*180/Math.PI}),angleError=angles.reduce((sum,v)=>sum+Math.abs(90-v),0)/4,valid=ratio>.42&&ratio<.91&&areaRatio>.22&&areaRatio<.94&&Math.min(...sides)>canvas.width*.12&&Math.max(...angles)<135&&Math.min(...angles)>45;
+      if(valid){const score=areaRatio*100-angleError*.45-Math.abs(ratio-.707)*8;if(score>bestScore){bestScore=score;corners=ordered}}
+     }approx.delete();c.contour.delete();
+    }
+    for(const c of candidates.slice(35))c.contour.delete();closed.delete();found.delete();hierarchy.delete();mask.delete();
+   }
+   if(corners&&bestScore>12)detected=true;else corners=null;
+  }
+  if(!corners){const blob=await new Promise((resolve,reject)=>canvas.toBlob(v=>v?resolve(v):reject(new Error('ფოტოს წაკითხვა ვერ მოხერხდა.')),'image/jpeg',.94));return{buffer:await blob.arrayBuffer(),width:canvas.width,height:canvas.height,detected:false}}
+  const dist=(x,y)=>Math.hypot(x.x-y.x,x.y-y.y),outW=Math.max(1,Math.min(3000,Math.round(Math.max(dist(corners[0],corners[1]),dist(corners[3],corners[2]))))),outH=Math.max(1,Math.min(4200,Math.round(Math.max(dist(corners[0],corners[3]),dist(corners[1],corners[2])))));
+  if(outW<100||outH<100)throw new Error('ქაღალდის კუთხეები არასწორადაა მონიშნული.');
+  from=cv.matFromArray(4,1,cv.CV_32FC2,corners.flatMap(p=>[p.x,p.y]));to=cv.matFromArray(4,1,cv.CV_32FC2,[0,0,outW-1,0,outW-1,outH-1,0,outH-1]);transform=cv.getPerspectiveTransform(from,to);warped=new cv.Mat();cv.warpPerspective(src,warped,transform,new cv.Size(outW,outH),cv.INTER_CUBIC,cv.BORDER_REPLICATE);
+  const output=document.createElement('canvas');output.width=outW;output.height=outH;cv.imshow(output,warped);const blob=await new Promise((resolve,reject)=>output.toBlob(v=>v?resolve(v):reject(new Error('გასწორებული ფოტოს შექმნა ვერ მოხერხდა.')),'image/jpeg',.96));
+  return{buffer:await blob.arrayBuffer(),width:outW,height:outH,detected:true,manual:Array.isArray(points)};
+ }finally{[src,gray,blur,kernel,from,to,transform,warped].forEach(m=>{if(m&&m.delete)m.delete()})}
 }
 function requestManualCorners(image){
  return new Promise(resolve=>{
