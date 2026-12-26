@@ -117,7 +117,8 @@ function render(){
  }
  updateSelectAllCheckbox();
 }
-async function getImage(id){const result=await api('documents-image',{id});return 'data:'+result.mime+';base64,'+result.data}
+const documentImageCache=new Map();
+async function getImage(id){if(documentImageCache.has(id))return documentImageCache.get(id).url;const result=await api('documents-image',{id});const cached={mime:result.mime,data:result.data,url:'data:'+result.mime+';base64,'+result.data};documentImageCache.set(id,cached);return cached.url}
 function closePhotoViewer(){$('photoViewer').classList.remove('show');$('photoViewerImage').removeAttribute('src')}function openPhotoViewer(src){$('photoViewerImage').src=src;$('photoViewer').classList.add('show')} $('downloadPhotoViewer').addEventListener('click',()=>{const src=$('photoViewerImage').src;if(!src)return;const a=document.createElement('a');a.href=src;a.download='TEMO-document-'+Date.now()+'.jpg';document.body.appendChild(a);a.click();a.remove()});$('closePhotoViewer').addEventListener('click',closePhotoViewer);$('photoViewer').addEventListener('click',event=>{if(event.target===$('photoViewer'))closePhotoViewer()});document.addEventListener('keydown',event=>{if(event.key==='Escape')closePhotoViewer()});
 let infoItem=null;async function showInfo(item){try{infoItem=item;const result=await api('documents-image',{id:item.id});const bytes=Number(result.sizeBytes)||Math.max(0,Math.floor((result.data||'').length*3/4)-((result.data||'').endsWith('==')?2:(result.data||'').endsWith('=')?1:0));$('infoPhoto').src='data:'+result.mime+';base64,'+result.data;$('infoCode').textContent='კოდი: '+(item.name||item.id);$('infoSize').textContent='ზომა: '+(bytes/1024).toFixed(2)+' KB';$('infoDate').textContent='გადაღებულია: '+dateText(result.capturedAt||item.createdAt);$('infoOverlay').classList.add('show')}catch(error){status(error.message)}}
 function closeInfo(){$('infoOverlay').classList.remove('show');infoItem=null}
@@ -205,9 +206,10 @@ async function downloadPDF(){
  try{
   let pdf=null;
   for(let n=0;n<selected.length;n++){
-   status('PDF მზადდება '+(n+1)+' / '+selected.length+' ...');
-   const result=await api('documents-image',{id:selected[n].id});
-   const dataUrl='data:image/jpeg;base64,'+result.data;
+   status('ფოტოს მომზადება '+(n+1)+' / '+selected.length+' ...');
+   let cached=documentImageCache.get(selected[n].id);
+   if(!cached){status('სერვერიდან ფოტოს ჩამოტვირთვა '+(n+1)+' / '+selected.length+' ...');const result=await api('documents-image',{id:selected[n].id});cached={mime:result.mime,data:result.data,url:'data:'+result.mime+';base64,'+result.data};documentImageCache.set(selected[n].id,cached)}
+   const dataUrl=cached.url;
    const probe=new Image();
    await new Promise((resolve,reject)=>{probe.onload=resolve;probe.onerror=()=>reject(new Error('ფოტოს წაკითხვა ვერ მოხერხდა: '+(selected[n].name||'')));probe.src=dataUrl});
    status('ქაღალდის კიდეები იძებნება '+(n+1)+' / '+selected.length+' ...');
