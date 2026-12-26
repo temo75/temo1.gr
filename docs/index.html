@@ -25,6 +25,7 @@ button:disabled{opacity:.45;cursor:default}.cameraLabel{display:inline-flex;alig
 #cameraInput{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}#photoViewer{display:none;position:fixed;inset:0;z-index:40;background:#000;align-items:center;justify-content:center;padding:18px}#photoViewer.show{display:flex}#photoViewerImage{max-width:100%;max-height:100%;object-fit:contain;border-radius:18px}#closePhotoViewer{position:absolute;top:calc(env(safe-area-inset-top,0px) + 14px);right:16px;width:42px;height:42px;border:1px solid #ffffff55;border-radius:50%;background:#17232dcc;color:#fff;font-size:25px;line-height:1;z-index:2}#downloadPhotoViewer{position:absolute;top:calc(env(safe-area-inset-top,0px) + 14px);right:68px;width:42px;height:42px;border:1px solid #ffffff55;border-radius:50%;background:#17232dcc;color:#fff;font-size:22px;font-weight:700;line-height:1;z-index:2;display:flex;align-items:center;justify-content:center}#infoOverlay{display:none;position:fixed;inset:0;z-index:20;background:#000b;align-items:center;justify-content:center;padding:22px}#infoOverlay.show{display:flex}#infoBox{width:min(100%,360px);background:#10232f;border:1px solid var(--blue);border-radius:15px;padding:20px;box-shadow:0 0 20px #2999df55}#infoBox h2{margin:0 0 14px;font-size:19px}#infoBox p{margin:9px 0;color:var(--text)}#infoBox button{width:100%;margin-top:12px}
 @media(max-width:480px){body{padding:12px 10px 30px}h1{font-size:20px}#documents{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" defer></script>
 </head>
 <body>
@@ -40,6 +41,7 @@ button:disabled{opacity:.45;cursor:default}.cameraLabel{display:inline-flex;alig
   <div class="topActions">
     
     <button type="button" id="downloadSelected" onclick="downloadSelected()">მონიშნულის ჩამოტვირთვა</button>
+    <button type="button" id="downloadPDF" onclick="downloadPDF()">PDF-ად ჩამოტვირთვა</button>
     <button type="button" id="downloadAll" onclick="downloadAll()">ყველას ZIP-ად ჩამოტვირთვა</button>
   </div>
   <div class="hint">მონიშნე სასურველი დოკუმენტები. „დატოვება“ არაფერს შლის — შენახული ფოტოები აქ დარჩება.</div>
@@ -68,7 +70,7 @@ async function api(action,extra={}){
 }
 function dateText(ts){return new Date(Number(ts)).toLocaleString('ka-GE',{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'})}
 function safeName(value){return String(value||'document').replace(/[\\/:*?"<>|]+/g,'_').slice(0,90)}
-function setBusy(value){$('downloadSelected').disabled=value;$('downloadAll').disabled=value}
+function setBusy(value){$('downloadSelected').disabled=value;$('downloadAll').disabled=value;$('downloadPDF').disabled=value}
 async function compress(file){
  const source=await createImageBitmap(file);
  const scale=Math.min(1,2200/Math.max(source.width,source.height));
@@ -134,6 +136,36 @@ async function downloadSelected(){
  const selected=selectedItems();if(!selected.length){status('ჯერ მონიშნე დოკუმენტები.');return}await downloadZip(selected,'TEMO-selected-documents.zip');
 }
 async function downloadAll(){if(!items.length){status('დოკუმენტები ჯერ არ არის.');return}await downloadZip(items,'TEMO-all-documents.zip')}
+async function downloadPDF(){
+ let selected=selectedItems();
+ if(!selected.length){
+  if(!items.length){status('დოკუმენტები ჯერ არ არის.');return}
+  if(!confirm('არცერთი ფოტო არ არის მონიშნული. გინდა ყველა '+items.length+' დოკუმენტის PDF-ად გადაყვანა?'))return;
+  selected=items.slice();
+ }
+ if(!window.jspdf||!window.jspdf.jsPDF){status('PDF მოდული ვერ ჩაიტვირთა.');return}
+ setBusy(true);
+ try{
+  let pdf=null;
+  for(let n=0;n<selected.length;n++){
+   status('PDF მზადდება '+(n+1)+' / '+selected.length+' ...');
+   const result=await api('documents-image',{id:selected[n].id});
+   const dataUrl='data:image/jpeg;base64,'+result.data;
+   const probe=new Image();
+   await new Promise((resolve,reject)=>{probe.onload=resolve;probe.onerror=()=>reject(new Error('ფოტოს წაკითხვა ვერ მოხერხდა: '+(selected[n].name||'')));probe.src=dataUrl});
+   const orientation=probe.naturalWidth>probe.naturalHeight?'landscape':'portrait';
+   if(!pdf)pdf=new window.jspdf.jsPDF({orientation,unit:'pt',format:'a4',compress:true});
+   else pdf.addPage('a4',orientation);
+   const pageWidth=pdf.internal.pageSize.getWidth(),pageHeight=pdf.internal.pageSize.getHeight(),margin=22;
+   const scale=Math.min((pageWidth-margin*2)/probe.naturalWidth,(pageHeight-margin*2)/probe.naturalHeight);
+   const width=probe.naturalWidth*scale,height=probe.naturalHeight*scale;
+   pdf.addImage(dataUrl,'JPEG',(pageWidth-width)/2,(pageHeight-height)/2,width,height,undefined,'FAST');
+  }
+  pdf.save('TEMO-documents-'+new Date().toISOString().slice(0,10)+'.pdf');
+  status('PDF ფაილი ჩამოიტვირთა ('+selected.length+' გვერდი).');
+ }catch(error){status(error.message||'PDF-ის შექმნა ვერ მოხერხდა.')}
+ finally{setBusy(false)}
+}
 async function downloadZip(list,fileName){
  if(!window.JSZip){status('ZIP მოდული ვერ ჩაიტვირთა.');return}
  setBusy(true);try{
@@ -142,7 +174,7 @@ async function downloadZip(list,fileName){
   const blob=await zip.generateAsync({type:'blob'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=fileName;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);status('ZIP არქივი ჩამოიტვირთა.');
  }catch(error){status(error.message)}finally{setBusy(false)}
 }
-window.loadDocuments=loadDocuments;window.selectAll=selectAll;window.downloadSelected=downloadSelected;window.downloadAll=downloadAll;
+window.loadDocuments=loadDocuments;window.selectAll=selectAll;window.downloadSelected=downloadSelected;window.downloadAll=downloadAll;window.downloadPDF=downloadPDF;
 if(!user||user.toUpperCase()!=='TEMO'||!userId||!sessionToken){document.body.innerHTML='<main><section class="panel"><h2>წვდომა აკრძალულია</h2><p>დოკუმენტების სანახავად შედი TEMO-ს მთავარ გვერდზე ადმინისტრატორის ანგარიშით.</p><button onclick="location.href=\'/\'">მთავარ გვერდზე დაბრუნება</button></section></main>';}
 else loadDocuments();
 })();
