@@ -198,7 +198,8 @@ export default {
     const allowedOrigins = new Set([
       "https://temo75.github.io",
       "https://temo1.gr",
-      "https://www.temo1.gr"
+      "https://www.temo1.gr",
+      "https://me.temo1.gr"
     ]);
     const requestOrigin = request.headers.get("Origin") || "";
     const corsHeaders = {
@@ -528,7 +529,7 @@ export default {
               tag: "temo-chat-" + messageId,
               renotify: false,
               desktopOnly: sub.platform === "desktop-web-push",
-              url: "https://temo1.gr/messenger.html?chat=" + encodeURIComponent(userId) + "&messageId=" + encodeURIComponent(messageId)
+              url: "https://me.temo1.gr/messenger/?chat=" + encodeURIComponent(userId) + "&messageId=" + encodeURIComponent(messageId)
             }, env);
             if (response.ok) sent++;
             else {
@@ -578,7 +579,7 @@ export default {
               tag: "temo-friend-request-" + userId,
               renotify: false,
               requireInteraction: true,
-              url: "https://temo1.gr/messenger.html?friendRequest=1#incomingRequests"
+              url: "https://me.temo1.gr/messenger/?friendRequest=1#incomingRequests"
             }, env);
             if (response.ok) sent++;
             else {
@@ -633,7 +634,7 @@ export default {
               tag: "temo-video-call-" + callId,
               renotify: true,
               requireInteraction: true,
-              url: "https://temo1.gr/messenger.html"
+              url: "https://me.temo1.gr/messenger/"
             }, env, 180);
             if (response.ok) sent++;
             else {
@@ -694,7 +695,7 @@ export default {
               tag: "temo-admin-sound-" + Date.now(),
               renotify: true,
               requireInteraction: false,
-              url: "https://temo1.gr/messenger.html"
+              url: "https://me.temo1.gr/messenger/"
             }, env, 30);
             if (response.ok) sent++;
             else {
