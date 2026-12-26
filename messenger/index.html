@@ -1133,13 +1133,26 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   flex-basis:174px!important;width:174px!important;min-width:174px!important;
  }
 }
+#temoVideoDiag{position:absolute;z-index:30;left:8px;top:8px;width:min(88vw,340px);max-height:34vh;overflow:hidden;padding:7px 9px;border:1px solid #d6a64c;border-radius:9px;background:rgba(0,0,0,.88);color:#fff;font:12px/1.35 monospace}#temoVideoDiag summary{font:600 12px Arial,sans-serif;color:#ffd782;cursor:pointer}#temoVideoDiag pre{max-height:23vh;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;margin:7px 0;color:#e8e8e8;font:10px/1.35 monospace}#temoVideoDiagCopy{padding:5px 8px;border:1px solid #d6a64c;border-radius:6px;background:#282016;color:#ffe0a0;font-size:11px}
 </style>
-<div id="videoCall"><div class="videoBox"><h2 id="videoTitle">ვიდეოზარი</h2><div id="videoStage"><div id="callWaitingVisual" aria-hidden="true"><div class="goldOrbit orbitOne"></div><div class="goldOrbit orbitTwo"></div><div class="goldOrbit orbitThree"></div><div class="goldOrbitCore"></div></div><video id="remoteVideo" autoplay playsinline></video><video id="localVideo" autoplay muted playsinline></video></div><div class="videoControls"><button id="videoMute" aria-label="მიკროფონი"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3m-4 0h8"/></svg></button><button id="videoCamera" aria-label="კამერა"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3l2-2h6l2 2h3a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2Z"/><circle cx="12" cy="13" r="4"/></svg></button><button class="primary" id="videoAnswer" aria-label="პასუხი" title="პასუხი" hidden>📞</button><button class="danger" id="videoHangup" aria-label="გათიშვა" title="გათიშვა"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.6 14.1a15.8 15.8 0 0 1 14.8 0l1.2.7a1 1 0 0 1 .4 1.3l-1.5 2.7a1 1 0 0 1-1.2.4l-3.1-1.2a1 1 0 0 1-.6-1.1l.3-1.5a12.8 12.8 0 0 0-4.8 0l.3 1.5a1 1 0 0 1-.6 1.1l-3.1 1.2a1 1 0 0 1-1.2-.4l-1.5-2.7a1 1 0 0 1 .4-1.3z" fill="currentColor"/></svg></button></div></div></div>
+<div id="videoCall"><div class="videoBox"><h2 id="videoTitle">ვიდეოზარი</h2><div id="videoStage"><div id="callWaitingVisual" aria-hidden="true"><div class="goldOrbit orbitOne"></div><div class="goldOrbit orbitTwo"></div><div class="goldOrbit orbitThree"></div><div class="goldOrbitCore"></div></div><video id="remoteVideo" autoplay playsinline></video><video id="localVideo" autoplay muted playsinline></video></div><details id="temoVideoDiag" open><summary>დიაგნოსტიკა</summary><pre id="temoVideoDiagLog">ზარის მოლოდინში…</pre><button type="button" id="temoVideoDiagCopy">ჩანაწერის კოპირება</button></details><div class="videoControls"><button id="videoMute" aria-label="მიკროფონი"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3m-4 0h8"/></svg></button><button id="videoCamera" aria-label="კამერა"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3l2-2h6l2 2h3a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2Z"/><circle cx="12" cy="13" r="4"/></svg></button><button class="primary" id="videoAnswer" aria-label="პასუხი" title="პასუხი" hidden>📞</button><button class="danger" id="videoHangup" aria-label="გათიშვა" title="გათიშვა"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.6 14.1a15.8 15.8 0 0 1 14.8 0l1.2.7a1 1 0 0 1 .4 1.3l-1.5 2.7a1 1 0 0 1-1.2.4l-3.1-1.2a1 1 0 0 1-.6-1.1l.3-1.5a12.8 12.8 0 0 0-4.8 0l.3 1.5a1 1 0 0 1-.6 1.1l-3.1 1.2a1 1 0 0 1-1.2-.4l-1.5-2.7a1 1 0 0 1 .4-1.3z" fill="currentColor"/></svg></button></div></div></div>
 <script>
 (()=>{
 const API='https://temo1-firebase-bridge.temo75elia.workers.dev',user=localStorage.getItem('temoWorkTrackerUser')||'',uid=localStorage.getItem('temoWorkTrackerUserId')||'';
 const getToken=()=>localStorage.getItem('temoFirebaseBridgeSession')||'';
 const $=id=>document.getElementById(id);
+const videoDiagEntries=[];
+function recordVideoDiag(event,details={}){
+ const row={time:new Date().toLocaleTimeString(),side:callSide||'pending',event,...details};
+ videoDiagEntries.push(row);if(videoDiagEntries.length>180)videoDiagEntries.shift();
+ const out=$('temoVideoDiagLog');if(out)out.textContent=videoDiagEntries.map(x=>JSON.stringify(x)).join('\\n');
+ const panel=$('temoVideoDiag');if(panel)panel.open=true;
+ console.info('[TEMO VIDEO DIAG]',row);
+}
+$('temoVideoDiagCopy')?.addEventListener('click',async()=>{
+ const content=videoDiagEntries.map(x=>JSON.stringify(x)).join('\\n');
+ try{await navigator.clipboard.writeText(content);$('temoVideoDiagCopy').textContent='კოპირებულია'}catch(e){$('temoVideoDiagLog').textContent=content+'\\n\\nკოპირება ვერ მოხერხდა — მონიშნე ტექსტი ხელით.'}
+});
 const messengerThemes={ocean:{bg:'linear-gradient(145deg,#061015,#0b1c27)',panel:'#0d1b24',panel2:'#10232f',line:'#1e3542',blue:'#2999df',incoming:'#e51d35',outgoing:'#08bce9'},forest:{bg:'linear-gradient(145deg,#071812,#12382c)',panel:'#10271f',panel2:'#17392d',line:'#315b48',blue:'#5ac78b',incoming:'#d66b70',outgoing:'#68d7a0'},sunset:{bg:'linear-gradient(145deg,#24121b,#542c37)',panel:'#321d29',panel2:'#4a2934',line:'#75414c',blue:'#ff9b70',incoming:'#ff7289',outgoing:'#ffc078'},violet:{bg:'linear-gradient(145deg,#120d24,#292047)',panel:'#211a38',panel2:'#30264d',line:'#514276',blue:'#b58cff',incoming:'#e47ab4',outgoing:'#8fc8ff'},rose:{bg:'linear-gradient(145deg,#211019,#3b1c2d)',panel:'#321b2b',panel2:'#48243a',line:'#713b59',blue:'#ff83ad',incoming:'#ff6b88',outgoing:'#75d9f5'},gold:{bg:'linear-gradient(145deg,#17140b,#342b16)',panel:'#282215',panel2:'#3a311d',line:'#67552d',blue:'#f4d16b',incoming:'#df6674',outgoing:'#f4d16b'},aurora:{bg:'radial-gradient(ellipse at 18% 18%,#176b75 0%,transparent 38%),radial-gradient(ellipse at 82% 72%,#4d267e 0%,transparent 42%),linear-gradient(145deg,#06151d,#101a38 58%,#07131d)',panel:'#102b3a',panel2:'#173b4b',line:'#397c91',blue:'#62f4df',incoming:'#ff6c9d',outgoing:'#68eaff',glow:'#62f4df',shadow:'#07111c'},nebula:{bg:'radial-gradient(ellipse at 20% 25%,#692d88 0%,transparent 40%),radial-gradient(ellipse at 82% 65%,#174e82 0%,transparent 43%),linear-gradient(145deg,#10091f,#20143c 60%,#080d1c)',panel:'#24183b',panel2:'#352354',line:'#70549b',blue:'#d5a0ff',incoming:'#ff8acb',outgoing:'#8edbff',glow:'#d5a0ff',shadow:'#090516'}};;
 const messengerThemePicker=$('messengerThemePicker');
 function applyMessengerTheme(name){
@@ -1791,7 +1804,7 @@ function showVideo(title){$('videoTitle').textContent=title;localVideo.style.rem
 localVideo.addEventListener('playing',()=>{if(activeCall&&callSide==='callee'&&!videoStage.classList.contains('remote-live'))videoStage.classList.add('local-preview-live')});
 remoteVideo.addEventListener('playing',()=>{videoStage.classList.remove('local-preview-live');videoStage.classList.add('remote-live')});
 remoteVideo.addEventListener('emptied',()=>videoStage.classList.remove('remote-live'));
-['playing','waiting','stalled','pause','emptied','error'].forEach(eventName=>remoteVideo.addEventListener(eventName,()=>console.info('[TEMO VIDEO DIAG]',new Date().toISOString(),{side:callSide,event:'remote-video-'+eventName,readyState:remoteVideo.readyState,networkState:remoteVideo.networkState,videoWidth:remoteVideo.videoWidth,videoHeight:remoteVideo.videoHeight,paused:remoteVideo.paused,srcObjectTracks:remoteVideo.srcObject?.getTracks?.().map(t=>({kind:t.kind,readyState:t.readyState,muted:t.muted}))||[]})));
+['playing','waiting','stalled','pause','emptied','error'].forEach(eventName=>remoteVideo.addEventListener(eventName,()=>recordVideoDiag('remote-video-'+eventName,{readyState:remoteVideo.readyState,networkState:remoteVideo.networkState,videoWidth:remoteVideo.videoWidth,videoHeight:remoteVideo.videoHeight,paused:remoteVideo.paused,srcObjectTracks:remoteVideo.srcObject?.getTracks?.().map(t=>({kind:t.kind,readyState:t.readyState,muted:t.muted}))||[]})));
 let activeCameraFacing='user',cameraSwitchBusy=false,lastPreviewTap=0;
 async function startMedia(){
  if(!navigator.mediaDevices?.getUserMedia)throw new Error('კამერა/მიკროფონი მიუწვდომელია. გახსენი საიტი HTTPS-ით.');
@@ -1904,7 +1917,7 @@ async function makePeer(turnConfig=null){
  if(!turnConfig)turnConfig=await call('turnCredentials');
  if(!Array.isArray(turnConfig?.iceServers)||!turnConfig.iceServers.length)throw new Error('TURN სერვერი ვერ ჩაიტვირთა');
  pc=new RTCPeerConnection({iceServers:turnConfig.iceServers});
- const videoDiag=(event,details={})=>console.info('[TEMO VIDEO DIAG]',new Date().toISOString(),{side:callSide,callId:activeCall?.id||'',event,...details});
+ const videoDiag=(event,details={})=>recordVideoDiag(event,{callId:activeCall?.id||'',...details});
  localStream.getTracks().forEach(t=>pc.addTrack(t,localStream));
  startVideoQualityMonitor(pc);
  pc.ontrack=e=>{
@@ -1918,6 +1931,8 @@ async function makePeer(turnConfig=null){
  iceCandidateQueue=Promise.resolve();
  pc.onicecandidate=e=>{if(e.candidate&&activeCall)iceCandidateQueue=iceCandidateQueue.then(()=>call('callSet',{callId:activeCall.id,field:'candidate',value:e.candidate.toJSON()})).catch(err=>console.warn('ICE candidate send:',err))};
  pc.oniceconnectionstatechange=()=>{if(pc){const state=pc.iceConnectionState;videoDiag('ice-state',{state,connectionState:pc.connectionState,signalingState:pc.signalingState});console.log('ICE state:',state);if(['failed','disconnected'].includes(state))showStatus('ვიდეოკავშირის პრობლემა: '+state);else if($('status').textContent.startsWith('ICE:'))showStatus('')}};
+ pc.onsignalingstatechange=()=>{if(pc)videoDiag('signaling-state',{state:pc.signalingState,iceState:pc.iceConnectionState,connectionState:pc.connectionState})};
+ pc.onicegatheringstatechange=()=>{if(pc)videoDiag('ice-gathering-state',{state:pc.iceGatheringState})};
  pc.onconnectionstatechange=()=>{if(pc){videoDiag('peer-state',{state:pc.connectionState,iceState:pc.iceConnectionState,signalingState:pc.signalingState});console.log('Peer state:',pc.connectionState);if(['failed','disconnected'].includes(pc.connectionState))showStatus('ვიდეოკავშირის პრობლემა: '+pc.connectionState)}};
 }
 async function closeVideoCallPush(){try{if(!('serviceWorker'in navigator))return;const reg=await navigator.serviceWorker.ready;const notes=await reg.getNotifications();notes.filter(n=>String(n.tag||'').startsWith('temo-video-call')).forEach(n=>n.close())}catch(e){}}
