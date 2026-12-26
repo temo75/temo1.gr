@@ -205,12 +205,16 @@ function requestManualCorners(image){
 function requestPDFSave(pdf,fileName,pageCount){
  return new Promise(resolve=>{
   const overlay=document.createElement('div');overlay.id='pdfSaveOverlay';
-  overlay.innerHTML='<div class="pdfSavePanel"><div class="pdfSaveTitle">PDF მზად არის</div><div class="pdfSaveText">'+pageCount+' გვერდი გასწორებულია და მზადაა შესანახად.</div><div class="pdfSaveActions"><button type="button" id="pdfSaveCancel">გაუქმება</button><button type="button" id="pdfSaveConfirm">PDF-ის შენახვა ⬇</button></div></div>';
+  overlay.innerHTML='<div class="pdfSavePanel"><div class="pdfSaveTitle">PDF მზად არის</div><div class="pdfSaveText">'+pageCount+' გვერდი გასწორებულია. დააჭირე ქვემოთ მოცემულ ღილაკს და PDF პირდაპირ ტელეფონში ჩამოიტვირთება.</div><div class="pdfSaveActions"><button type="button" id="pdfSaveCancel">გაუქმება</button><button type="button" id="pdfSaveConfirm">⬇ PDF-ის შენახვა</button></div></div>';
   document.body.appendChild(overlay);
   let done=false;
   function close(value){if(done)return;done=true;overlay.remove();resolve(value)}
   overlay.querySelector('#pdfSaveCancel').onclick=()=>close(false);
-  overlay.querySelector('#pdfSaveConfirm').onclick=()=>{try{pdf.save(fileName);close(true)}catch(error){status(error.message||'PDF-ის შენახვა ვერ მოხერხდა.');close(false)}};
+  overlay.querySelector('#pdfSaveConfirm').onclick=()=>{
+   const button=overlay.querySelector('#pdfSaveConfirm');button.disabled=true;button.textContent='ინახება...';
+   try{pdf.save(fileName);status('PDF-ის ჩამოტვირთვა დაიწყო. შეამოწმე ტელეფონის Downloads საქაღალდე.');close(true)}
+   catch(error){button.disabled=false;button.textContent='⬇ PDF-ის შენახვა';status(error.message||'PDF-ის შენახვა ვერ მოხერხდა.')}
+  };
  });
 }
 async function downloadPDF(){
@@ -248,7 +252,7 @@ async function downloadPDF(){
   }
   const pdfName='TEMO-documents-'+new Date().toISOString().slice(0,10)+'.pdf';
   const shouldSave=await requestPDFSave(pdf,pdfName,selected.length);
-  if(shouldSave){pdf.save(pdfName);status('PDF ფაილი ჩამოიტვირთა ('+selected.length+' გვერდი).');}
+  if(shouldSave){status('PDF-ის ჩამოტვირთვა დაიწყო ('+selected.length+' გვერდი). შეამოწმე Downloads საქაღალდე.');}
   else status('PDF მომზადებულია, ჩამოტვირთვა გაუქმებულია.');
  }catch(error){status(error.message||'PDF-ის შექმნა ვერ მოხერხდა.')}
  finally{setBusy(false)}
