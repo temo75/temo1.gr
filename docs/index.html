@@ -139,10 +139,23 @@ async function downloadSelected(){
 }
 async function downloadAll(){if(!items.length){status('დოკუმენტები ჯერ არ არის.');return}await downloadZip(items,'TEMO-all-documents.zip')}
 async function waitForOpenCV(){
- return new Promise((resolve,reject)=>{
+ const timeout=new Promise((_,reject)=>setTimeout(()=>reject(new Error('ავტომატური გასწორების მოდული ვერ ჩაიტვირთა. ინტერნეტკავშირი შეამოწმე და თავიდან სცადე.')),30000));
+ let module=window.cv;
+ if(module&&typeof module.then==='function')module=await Promise.race([module,timeout]);
+ if(module&&module.Mat&&module.findContours)return module;
+ return Promise.race([new Promise((resolve,reject)=>{
   const started=Date.now();
-  const check=()=>{if(window.cv&&cv.Mat&&cv.findContours){resolve(cv);return}if(Date.now()-started>25000){reject(new Error('ავტომატური გასწორების მოდული ვერ ჩაიტვირთა.'));return}setTimeout(check,150)};
+  const check=()=>{const current=window.cv;if(current&&typeof current.then==='function'){current.then(value=>{if(value&&value.Mat)resolve(value)}).catch(reject)}else if(current&&current.Mat&&current.findContours){resolve(current);return}if(Date.now()-started>29000){reject(new Error('ავტომატური გასწორების მოდული ვერ ჩაიტვირთა. ინტერნეტკავშირი შეამოწმე და თავიდან სცადე.'));return}setTimeout(check,150)};
   check();
+ }),timeout]);
+}
+function loadImageWithTimeout(image,src,label){
+ return new Promise((resolve,reject)=>{
+  let finished=false;
+  const timer=setTimeout(()=>{if(!finished){finished=true;reject(new Error(label+' — ფოტოს ჩატვირთვას დრო გაუვიდა.'))}},20000);
+  image.onload=()=>{if(finished)return;finished=true;clearTimeout(timer);resolve()};
+  image.onerror=()=>{if(finished)return;finished=true;clearTimeout(timer);reject(new Error(label+' — ფოტოს წაკითხვა ვერ მოხერხდა.'))};
+  image.src=src;
  });
 }
 function sortDocumentCorners(points){
@@ -210,12 +223,15 @@ async function downloadPDF(){
    let cached=documentImageCache.get(selected[n].id);
    if(!cached){status('სერვერიდან ფოტოს ჩამოტვირთვა '+(n+1)+' / '+selected.length+' ...');const result=await api('documents-image',{id:selected[n].id});cached={mime:result.mime,data:result.data,url:'data:'+result.mime+';base64,'+result.data};documentImageCache.set(selected[n].id,cached)}
    const dataUrl=cached.url;
+   status('ფოტოს გახსნა '+(n+1)+' / '+selected.length+' ...');
    const probe=new Image();
-   await new Promise((resolve,reject)=>{probe.onload=resolve;probe.onerror=()=>reject(new Error('ფოტოს წაკითხვა ვერ მოხერხდა: '+(selected[n].name||'')));probe.src=dataUrl});
-   status('ქაღალდის კიდეები იძებნება '+(n+1)+' / '+selected.length+' ...');
+   await loadImageWithTimeout(probe,dataUrl,'ფოტო '+(n+1));
+   status('ავტომატური გასწორების მოდულის ჩატვირთვა ...');
+   status('ქაღალდის კიდეების პოვნა '+(n+1)+' / '+selected.length+' ...');
    const scanned=await cropDocumentForPDF(probe);
+   status('PDF გვერდის მომზადება '+(n+1)+' / '+selected.length+' ...');
    const cleanImage=new Image();
-   await new Promise((resolve,reject)=>{cleanImage.onload=resolve;cleanImage.onerror=()=>reject(new Error('დამუშავებული დოკუმენტის წაკითხვა ვერ მოხერხდა.'));cleanImage.src=scanned.data});
+   await loadImageWithTimeout(cleanImage,scanned.data,'დამუშავებული დოკუმენტი');
    const orientation=cleanImage.naturalWidth>cleanImage.naturalHeight?'landscape':'portrait';
    if(!pdf)pdf=new window.jspdf.jsPDF({orientation,unit:'pt',format:'a4',compress:true});
    else pdf.addPage('a4',orientation);
