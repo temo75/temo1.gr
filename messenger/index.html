@@ -1690,6 +1690,7 @@ $('directText').addEventListener('input',()=>{const el=$('directText');el.style.
 $('directText').addEventListener('blur',stopDirectTyping);
 $('profileVideo').onclick=beginVideo;
 let activeCall=null,pc=null,localStream=null,callPoll=null,callPushTimer=null,callPushBusy=false,callTimeout=null,incomingPoll=null,incomingCheckBusy=false,callSide='',seenCandidates=new Set(),remoteReady=false,callStartedAt=0,callAnsweredAt=0,callRecordSaved=false,acceptingCall=false;
+const ignoredIncomingCallIds=new Set();
 let ringAudio=null,ringOscillator=null,ringGain=null,ringTimer=null,ringPulse=false;
 let ringGeneration=0;
 let signatureNodes=[],signatureTimer=null;
@@ -1918,6 +1919,7 @@ function stopVideo(end=true){
  if(callPoll)clearInterval(callPoll);callPoll=null;
  if(callPushTimer)clearInterval(callPushTimer);callPushTimer=null;callPushBusy=false;
  const endingCall=activeCall, endingSide=callSide, answeredAt=callAnsweredAt, startedAt=callStartedAt;
+ if(endingCall?.id){ignoredIncomingCallIds.add(String(endingCall.id));if(ignoredIncomingCallIds.size>100)ignoredIncomingCallIds.delete(ignoredIncomingCallIds.values().next().value);}
  const saveHistory=!!(endingCall&&endingSide==='caller'&&!callRecordSaved&&startedAt);
  const targetId=String(endingCall?.targetId||selectedPerson?.id||directTarget||'');
  const duration=answeredAt?Math.max(0,Math.floor((Date.now()-answeredAt)/1000)):0;
@@ -2061,9 +2063,14 @@ async function checkIncoming(){
  try{
   const response=await call('callIncoming');
   const calls=Array.isArray(response)?response:Array.isArray(response?.calls)?response.calls:Array.isArray(response?.incomingCalls)?response.incomingCalls:Array.isArray(response?.data?.calls)?response.data.calls:response?.call?[response.call]:[];
-  if(calls.length){
-   activeCall=calls[0];callSide='callee';showVideo('შემომავალი ზარი: '+(activeCall.callerName||activeCall.fromName||'მომხმარებელი'));
-    setVideoAction('answer');startRingtone();
+  const pendingCalls=calls.filter(item=>{
+   const id=String(item?.id||item?.callId||'');
+   const status=String(item?.status||'').toLowerCase();
+   return id&&!ignoredIncomingCallIds.has(id)&&!['ended','completed','cancelled','canceled','rejected','missed'].includes(status);
+  });
+  if(pendingCalls.length){
+   activeCall=pendingCalls[0];callSide='callee';showVideo('შემომავალი ზარი: '+(activeCall.callerName||activeCall.fromName||'მომხმარებელი'));
+   setVideoAction('answer');startRingtone();
   }
  }catch(e){console.warn('Incoming call check:',e)}
  finally{incomingCheckBusy=false}
