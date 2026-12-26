@@ -330,6 +330,20 @@ export default {
 
       const action = String(body.action || "").trim();
 
+      if (action === "video-diag") {
+        if (!allowedOrigins.has(requestOrigin)) return new Response(JSON.stringify({ ok: false, error: "Origin not allowed" }), { status: 403, headers: corsHeaders });
+        const userId = String(body.userId || "").trim();
+        const sessionToken = String(body.sessionToken || "").trim();
+        const entry = body.entry && typeof body.entry === "object" ? body.entry : null;
+        if (!entry || !userId || JSON.stringify(entry).length > 12000) return new Response(JSON.stringify({ ok: false, error: "Invalid diagnostic entry" }), { status: 400, headers: corsHeaders });
+        let valid = false;
+        try { valid = await validatePushSession(sessionToken, userId, env); }
+        catch (_) { return new Response(JSON.stringify({ ok: false, error: "Diagnostic authentication unavailable" }), { status: 503, headers: corsHeaders }); }
+        if (!valid) return new Response(JSON.stringify({ ok: false, error: "Authentication required" }), { status: 401, headers: corsHeaders });
+        console.log("TEMO_VIDEO_DIAG", JSON.stringify({ userId, entry }));
+        return new Response(JSON.stringify({ ok: true }), { status: 200, headers: corsHeaders });
+      }
+
       if (String(action).startsWith("documents-")) {
         if (!allowedOrigins.has(requestOrigin)) return new Response(JSON.stringify({ ok: false, error: "Origin not allowed" }), { status: 403, headers: corsHeaders });
         const userId = String(body.userId || "").trim();
