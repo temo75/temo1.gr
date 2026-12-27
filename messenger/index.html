@@ -2074,7 +2074,7 @@ async function checkIncoming(){
   });
   if(pendingCalls.length){
    activeCall=pendingCalls[0];callSide='callee';showVideo('შემომავალი ზარი: '+(activeCall.callerName||activeCall.fromName||'მომხმარებელი'));
-   setVideoAction('answer');startRingtone();
+   setVideoAction('answer');startRingtone();startCallPolling();
   }
  }catch(e){console.warn('Incoming call check:',e)}
  finally{incomingCheckBusy=false}
