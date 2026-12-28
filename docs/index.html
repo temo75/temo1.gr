@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- TEMO DOCS DB19: glossy camera button top-right -->
 <!-- TEMO DOCS DB18: floating camera button and upload chooser -->
 <!-- TEMO DOCS DB17: gallery image upload -->
 <!-- TEMO DOCS DB16: PDF export optimized for mobile -->
@@ -21,8 +22,8 @@ button:disabled{opacity:.45;cursor:default}.cameraLabel{display:inline-flex;alig
 #documents{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:11px}
 .doc{background:#091820;border:1px solid #203d4d;border-radius:12px;padding:9px;min-width:0}
 #cameraInput,#galleryInput{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
-#documentsPanel{position:relative}
-#openUploadChoice{position:absolute;right:-7px;top:170px;z-index:5;width:58px;height:58px;border-radius:50%;padding:0;display:flex;align-items:center;justify-content:center;font-size:27px;background:radial-gradient(circle at 30% 25%,#245a79,#09243a 70%);border:2px solid #42bfff;box-shadow:0 0 10px #24aaff,0 0 24px #168cff99}
+#openUploadChoice{position:fixed;top:calc(env(safe-area-inset-top,0px) + 14px);right:14px;z-index:75;width:62px;height:62px;border-radius:50%;padding:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 32% 24%,#263d5e 0%,#101d35 62%,#07111f 100%);border:1.5px solid #7fa8d8;box-shadow:inset 0 2px 7px #ffffff30,0 0 12px #397ed866,0 5px 16px #0009}
+#openUploadChoice svg{width:34px;height:34px;display:block;filter:drop-shadow(0 0 4px #b8e3ff88)}
 #uploadChoice{display:none;position:fixed;inset:0;z-index:80;background:#000b;align-items:center;justify-content:center;padding:20px}
 #uploadChoice.show{display:flex}
 .uploadChoicePanel{width:min(340px,100%);background:linear-gradient(145deg,#102b3b,#071721);border:1px solid #2999df;border-radius:18px;padding:20px;display:grid;gap:12px;box-shadow:0 0 25px #168cff66}
@@ -57,7 +58,7 @@ button:disabled{opacity:.45;cursor:default}.cameraLabel{display:inline-flex;alig
   </div>
 </section>
 <section class="panel" id="documentsPanel">
-  <button type="button" id="openUploadChoice" aria-label="დოკუმენტის დამატება" title="დოკუმენტის დამატება">📷</button>
+  <button type="button" id="openUploadChoice" aria-label="დოკუმენტის დამატება" title="დოკუმენტის დამატება"><svg viewBox="0 0 48 48" aria-hidden="true" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M8 16.5h7l3.2-4.5h11.6l3.2 4.5h7A3.5 3.5 0 0 1 43.5 20v16A3.5 3.5 0 0 1 40 39.5H8A3.5 3.5 0 0 1 4.5 36V20A3.5 3.5 0 0 1 8 16.5Z" stroke="#F5FAFF" stroke-width="3.2" stroke-linejoin="round"/><circle cx="24" cy="27" r="8" stroke="#F5FAFF" stroke-width="3.2"/><circle cx="36" cy="21" r="1.8" fill="#F5FAFF"/></svg></button>
   <div id="countRow"><div id="count" class="hint">დოკუმენტები: 0</div><input type="checkbox" id="selectAllDocuments" aria-label="ყველა დოკუმენტის მონიშვნა" title="ყველას მონიშვნა"><button type="button" id="deleteSelected">მონიშნულის წაშლა</button></div>
   <div id="empty">ჯერ დოკუმენტები არ არის.</div>
   <div id="documents"></div>
