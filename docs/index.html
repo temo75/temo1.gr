@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- TEMO DOCS DB17: gallery image upload -->
 <!-- TEMO DOCS DB16: PDF export optimized for mobile -->
 <html lang="ka">
 <head>
@@ -13,7 +14,7 @@ main{max-width:900px;margin:auto}header{display:flex;align-items:center;justify-
 h1{font-size:23px;margin:0}.panel{background:linear-gradient(145deg,#0d1b24,#102b3b);border:1px solid var(--line);border-radius:16px;padding:15px;margin:12px 0}
 button,.cameraLabel{border:1px solid var(--blue);border-radius:10px;background:#102b3b;color:#fff;padding:11px 13px;font-weight:bold;cursor:pointer;box-shadow:0 0 8px #2999df44}
 button:disabled{opacity:.45;cursor:default}.cameraLabel{display:inline-flex;align-items:center;justify-content:center}
-#cameraInput{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+#cameraInput,#galleryInput{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
 .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.hint{font-size:13px;color:var(--muted);line-height:1.5;margin-top:9px}
 #status{min-height:20px;color:#75d8ff;font-size:13px;margin-top:10px}
 #documents{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:11px}
@@ -23,7 +24,7 @@ button:disabled{opacity:.45;cursor:default}.cameraLabel{display:inline-flex;alig
 .docName{font-size:13px;overflow-wrap:anywhere}.docDate{font-size:11px;color:var(--muted);margin:4px 0 8px}
 .topActions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}#countRow{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px}#countRow #count{margin:0}#selectAllDocuments{width:19px;height:19px;margin:0 3px 0 auto;accent-color:#2999df;cursor:pointer}#deleteSelected{display:none;width:100%;justify-content:flex-end;border:0;background:transparent;box-shadow:none;color:#ff6666;padding:5px 0;font-size:14px;text-decoration:underline}#deleteSelected.show{display:inline-flex}
 #empty{text-align:center;color:var(--muted);padding:30px 8px}
-#cameraInput{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}#photoViewer{display:none;position:fixed;inset:0;z-index:40;background:#000;align-items:center;justify-content:center;padding:18px}#photoViewer.show{display:flex}#photoViewerImage{max-width:100%;max-height:100%;object-fit:contain;border-radius:18px}#closePhotoViewer{position:absolute;top:calc(env(safe-area-inset-top,0px) + 14px);right:16px;width:42px;height:42px;border:1px solid #ffffff55;border-radius:50%;background:#17232dcc;color:#fff;font-size:25px;line-height:1;z-index:2}#downloadPhotoViewer{position:absolute;top:calc(env(safe-area-inset-top,0px) + 14px);right:68px;width:42px;height:42px;border:1px solid #ffffff55;border-radius:50%;background:#17232dcc;color:#fff;font-size:22px;font-weight:700;line-height:1;z-index:2;display:flex;align-items:center;justify-content:center}#infoOverlay{display:none;position:fixed;inset:0;z-index:20;background:#000b;align-items:center;justify-content:center;padding:22px}#infoOverlay.show{display:flex}#infoBox{width:min(100%,360px);background:#10232f;border:1px solid var(--blue);border-radius:15px;padding:20px;box-shadow:0 0 20px #2999df55}#infoBox h2{margin:0 0 14px;font-size:19px}#infoBox p{margin:9px 0;color:var(--text)}#infoBox button{width:100%;margin-top:12px}
+#cameraInput,#galleryInput{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}#photoViewer{display:none;position:fixed;inset:0;z-index:40;background:#000;align-items:center;justify-content:center;padding:18px}#photoViewer.show{display:flex}#photoViewerImage{max-width:100%;max-height:100%;object-fit:contain;border-radius:18px}#closePhotoViewer{position:absolute;top:calc(env(safe-area-inset-top,0px) + 14px);right:16px;width:42px;height:42px;border:1px solid #ffffff55;border-radius:50%;background:#17232dcc;color:#fff;font-size:25px;line-height:1;z-index:2}#downloadPhotoViewer{position:absolute;top:calc(env(safe-area-inset-top,0px) + 14px);right:68px;width:42px;height:42px;border:1px solid #ffffff55;border-radius:50%;background:#17232dcc;color:#fff;font-size:22px;font-weight:700;line-height:1;z-index:2;display:flex;align-items:center;justify-content:center}#infoOverlay{display:none;position:fixed;inset:0;z-index:20;background:#000b;align-items:center;justify-content:center;padding:22px}#infoOverlay.show{display:flex}#infoBox{width:min(100%,360px);background:#10232f;border:1px solid var(--blue);border-radius:15px;padding:20px;box-shadow:0 0 20px #2999df55}#infoBox h2{margin:0 0 14px;font-size:19px}#infoBox p{margin:9px 0;color:var(--text)}#infoBox button{width:100%;margin-top:12px}
 @media(max-width:480px){body{padding:12px 10px 30px}h1{font-size:20px}#documents{grid-template-columns:repeat(2,minmax(0,1fr))}}
 #scanCornerOverlay{position:fixed;inset:0;z-index:100;background:#000e;display:flex;align-items:center;justify-content:center;padding:12px;overflow:auto}#scanCornerOverlay .scanCornerPanel{width:min(100%,560px);max-height:96vh;overflow:auto;background:#102633;border:1px solid #2999df;border-radius:16px;padding:14px;box-shadow:0 0 24px #2999df55}#scanCornerOverlay .scanCornerTitle{font-size:18px;font-weight:700;margin-bottom:8px}#scanCornerOverlay .scanCornerHelp{font-size:14px;color:#b8cbd5;margin-bottom:12px}#scanCornerOverlay canvas{display:block;max-height:62vh;object-fit:contain;touch-action:none;border-radius:8px;background:#111}#scanCornerOverlay .scanCornerActions{display:flex;gap:10px;margin-top:12px}#scanCornerOverlay button{flex:1;min-width:0}#pdfSaveOverlay{position:fixed;inset:0;z-index:110;background:#000c;display:flex;align-items:center;justify-content:center;padding:18px}#pdfSaveOverlay .pdfSavePanel{width:min(100%,460px);background:#102633;border:1px solid #2999df;border-radius:18px;padding:22px;box-shadow:0 0 24px #2999df55}#pdfSaveOverlay .pdfSaveTitle{font-size:22px;font-weight:800;margin-bottom:12px}#pdfSaveOverlay .pdfSaveText{color:#b8cbd5;font-size:17px;line-height:1.5;margin-bottom:20px}#pdfSaveOverlay .pdfSaveActions{display:flex;gap:10px}#pdfSaveOverlay button{flex:1;min-height:54px;border:1px solid #2999df;border-radius:12px;background:#102d40;color:#fff;font-size:16px;font-weight:700;padding:10px}</style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
@@ -35,6 +36,8 @@ button:disabled{opacity:.45;cursor:default}.cameraLabel{display:inline-flex;alig
 <section class="panel">
   <button type="button" class="cameraLabel" id="openDocumentCamera">📷 ტელეფონის კამერის გახსნა</button>
   <input id="cameraInput" type="file" accept="image/*" capture="environment">
+  <button type="button" class="cameraLabel" id="openDocumentGallery">🖼️ გალერეიდან ატვირთვა</button>
+  <input id="galleryInput" type="file" accept="image/*" multiple>
   <div id="status" role="status"></div>
 </section>
 <section class="panel">
@@ -92,6 +95,19 @@ $('cameraInput').addEventListener('change',async event=>{
  if(!file)return;
  try{const capturedAt=Date.now();status('დოკუმენტი მუშავდება და ინახება...');await upload(file,capturedAt);status('დოკუმენტი შენახულია.');await loadDocuments();}
  catch(error){status(error.message);}
+});
+$('openDocumentGallery').addEventListener('click',()=>$('galleryInput').click());
+$('galleryInput').addEventListener('change',async event=>{
+ const files=Array.from(event.target.files||[]);event.target.value='';
+ if(!files.length)return;
+ try{
+  for(let i=0;i<files.length;i++){
+   status('გალერეიდან იტვირთება '+(i+1)+' / '+files.length+' ...');
+   await upload(files[i],Date.now());
+  }
+  status('გალერეიდან ატვირთულია: '+files.length+' დოკუმენტი.');
+  await loadDocuments();
+ }catch(error){status(error.message);}
 });
 async function loadDocuments(){
  try{status('იტვირთება...');const result=await api('documents-list');items=result.items||[];render();status('შენახულია: '+items.length+' დოკუმენტი.');}
