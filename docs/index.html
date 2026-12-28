@@ -174,7 +174,7 @@ $('deleteSelected').addEventListener('click',async()=>{const selected=selectedIt
 async function downloadSelected(){
  const selected=selectedItems();if(!selected.length){status('ჯერ მონიშნე დოკუმენტები.');return}await downloadZip(selected,'TEMO-selected-documents.zip');
 }
-async function downloadAll(){if(!items.length){status('დოკუმენტები ჯერ არ არის.');return}await downloadZip(items,'TEMO-all-documents.zip')}
+async function downloadAll(){const selected=selectedItems();if(!selected.length){status('ZIP-ად ჩამოსატვირთად არაფერი არ არის მონიშნული.');return}await downloadZip(selected,'TEMO-selected-documents.zip')}
 function loadImageWithTimeout(image,src,label){
  return new Promise((resolve,reject)=>{
   let finished=false;
