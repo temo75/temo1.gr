@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- TEMO DOCS DB16: PDF export optimized for mobile -->
 <html lang="ka">
 <head>
 <meta charset="UTF-8">
@@ -318,34 +319,47 @@ async function downloadPDF(){
  }
  if(!window.jspdf||!window.jspdf.jsPDF){status('PDF მოდული ვერ ჩაიტვირთა.');return}
  setBusy(true);
+ let pdf=null;
  try{
-  let scannerCv=null;
-  try{status('სკანერის მოდულის ჩატვირთვა...');scannerCv=await createDocumentScanWorker()}catch(error){scannerCv=null}
-  let pdf=null;
   for(let n=0;n<selected.length;n++){
    status('ფოტოს მომზადება '+(n+1)+' / '+selected.length+' ...');
    let cached=documentImageCache.get(selected[n].id);
-   if(!cached){status('სერვერიდან ფოტოს ჩამოტვირთვა '+(n+1)+' / '+selected.length+' ...');const result=await api('documents-image',{id:selected[n].id});cached={mime:result.mime,data:result.data,url:'data:'+result.mime+';base64,'+result.data};documentImageCache.set(selected[n].id,cached)}
-   const dataUrl=cached.url;
-   status('ფოტოს გახსნა '+(n+1)+' / '+selected.length+' ...');
-   const probe=new Image();
-   await loadImageWithTimeout(probe,dataUrl,'ფოტო '+(n+1));
-   status('ქაღალდის კიდეების ავტომატური პოვნა '+(n+1)+' / '+selected.length+' ...');
-   let scanned=await scanDocumentInBackground(probe,null,scannerCv);
-   if(!scanned.detected){status('ავტომატური გასწორება ვერ მოხერხდა — მონიშნე ოთხი კუთხე.');const points=await requestManualCorners(probe);if(!points)throw new Error('PDF-ის შექმნა შეწყდა. ფოტო უცვლელად დარჩა.');status('ხელით მონიშნული კუთხეების გასწორება ...');scanned=await scanDocumentInBackground(probe,points,scannerCv);if(!scanned.detected)throw new Error('ქაღალდის გასწორება ვერ მოხერხდა.');}
-   status('PDF გვერდის მომზადება '+(n+1)+' / '+selected.length+' ...');
-   const orientation=scanned.width>scanned.height?'landscape':'portrait';
+   if(!cached){
+    const result=await api('documents-image',{id:selected[n].id});
+    cached={mime:result.mime,data:result.data,url:'data:'+result.mime+';base64,'+result.data};
+    documentImageCache.set(selected[n].id,cached);
+   }
+   const image=new Image();
+   await loadImageWithTimeout(image,cached.url,'ფოტო '+(n+1));
+   const maxSide=1600,sourceWidth=image.naturalWidth||image.width,sourceHeight=image.naturalHeight||image.height;
+   const scale=Math.min(1,maxSide/Math.max(sourceWidth,sourceHeight));
+   const canvas=document.createElement('canvas');
+   canvas.width=Math.max(1,Math.round(sourceWidth*scale));
+   canvas.height=Math.max(1,Math.round(sourceHeight*scale));
+   const context=canvas.getContext('2d');
+   if(!context)throw new Error('ფოტოს დამუშავება ვერ მოხერხდა.');
+   context.fillStyle='#fff';context.fillRect(0,0,canvas.width,canvas.height);
+   context.drawImage(image,0,0,canvas.width,canvas.height);
+   image.src='';
+   const pageImage=canvas.toDataURL('image/jpeg',.82);
+   const orientation=canvas.width>canvas.height?'landscape':'portrait';
    if(!pdf)pdf=new window.jspdf.jsPDF({orientation,unit:'pt',format:'a4',compress:true});
    else pdf.addPage('a4',orientation);
    const pageWidth=pdf.internal.pageSize.getWidth(),pageHeight=pdf.internal.pageSize.getHeight();
-   const scale=Math.min(pageWidth/scanned.width,pageHeight/scanned.height);
-   const width=scanned.width*scale,height=scanned.height*scale;
-   pdf.addImage(new Uint8Array(scanned.buffer),'JPEG',(pageWidth-width)/2,(pageHeight-height)/2,width,height,undefined,'FAST');
+   const margin=24,fit=Math.min((pageWidth-margin*2)/canvas.width,(pageHeight-margin*2)/canvas.height);
+   const width=canvas.width*fit,height=canvas.height*fit;
+   pdf.addImage(pageImage,'JPEG',(pageWidth-width)/2,(pageHeight-height)/2,width,height,undefined,'FAST');
+   canvas.width=0;canvas.height=0;
   }
   const pdfName='TEMO-documents-'+new Date().toISOString().slice(0,10)+'.pdf';
-  const shouldSave=await requestPDFSave(pdf,pdfName,selected.length);
-  if(shouldSave){status('PDF-ის ჩამოტვირთვა დაიწყო ('+selected.length+' გვერდი). შეამოწმე Downloads საქაღალდე.');}
-  else status('PDF მომზადებულია, ჩამოტვირთვა გაუქმებულია.');
+  status('PDF ფაილი მზადდება...');
+  const blob=pdf.output('blob');
+  const url=URL.createObjectURL(blob);
+  const link=document.createElement('a');
+  link.href=url;link.download=pdfName;
+  document.body.appendChild(link);link.click();link.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),60000);
+  status('PDF ჩამოტვირთვა დაიწყო ('+selected.length+' გვერდი). შეამოწმე Downloads საქაღალდე.');
  }catch(error){status(error.message||'PDF-ის შექმნა ვერ მოხერხდა.')}
  finally{setBusy(false)}
 }
