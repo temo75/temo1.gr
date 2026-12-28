@@ -22,7 +22,8 @@ button:disabled{opacity:.45;cursor:default}.cameraLabel{display:inline-flex;alig
 #documents{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:11px}
 .doc{background:#091820;border:1px solid #203d4d;border-radius:12px;padding:9px;min-width:0}
 #cameraInput,#galleryInput{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
-#openUploadChoice{position:fixed;top:calc(env(safe-area-inset-top,0px) + 14px);right:14px;z-index:75;width:62px;height:62px;border-radius:50%;padding:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 32% 24%,#263d5e 0%,#101d35 62%,#07111f 100%);border:1.5px solid #7fa8d8;box-shadow:inset 0 2px 7px #ffffff30,0 0 12px #397ed866,0 5px 16px #0009}
+#documentsPanel{position:relative}
+#openUploadChoice{position:absolute;top:170px;right:-7px;z-index:5;width:62px;height:62px;border-radius:50%;padding:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 32% 24%,#263d5e 0%,#101d35 62%,#07111f 100%);border:1.5px solid #7fa8d8;box-shadow:inset 0 2px 7px #ffffff30,0 0 12px #397ed866,0 5px 16px #0009}
 #openUploadChoice svg{width:34px;height:34px;display:block;filter:drop-shadow(0 0 4px #b8e3ff88)}
 #uploadChoice{display:none;position:fixed;inset:0;z-index:80;background:#000b;align-items:center;justify-content:center;padding:20px}
 #uploadChoice.show{display:flex}
