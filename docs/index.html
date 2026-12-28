@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<!-- TEMO DOCS DB18: floating camera button and upload chooser -->
 <!-- TEMO DOCS DB17: gallery image upload -->
 <!-- TEMO DOCS DB16: PDF export optimized for mobile -->
 <html lang="ka">
@@ -19,6 +20,15 @@ button:disabled{opacity:.45;cursor:default}.cameraLabel{display:inline-flex;alig
 #status{min-height:20px;color:#75d8ff;font-size:13px;margin-top:10px}
 #documents{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:11px}
 .doc{background:#091820;border:1px solid #203d4d;border-radius:12px;padding:9px;min-width:0}
+#cameraInput,#galleryInput{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+#documentsPanel{position:relative}
+#openUploadChoice{position:absolute;right:-7px;top:170px;z-index:5;width:58px;height:58px;border-radius:50%;padding:0;display:flex;align-items:center;justify-content:center;font-size:27px;background:radial-gradient(circle at 30% 25%,#245a79,#09243a 70%);border:2px solid #42bfff;box-shadow:0 0 10px #24aaff,0 0 24px #168cff99}
+#uploadChoice{display:none;position:fixed;inset:0;z-index:80;background:#000b;align-items:center;justify-content:center;padding:20px}
+#uploadChoice.show{display:flex}
+.uploadChoicePanel{width:min(340px,100%);background:linear-gradient(145deg,#102b3b,#071721);border:1px solid #2999df;border-radius:18px;padding:20px;display:grid;gap:12px;box-shadow:0 0 25px #168cff66}
+.uploadChoicePanel h3{margin:0 0 4px;text-align:center;color:#eaf8ff}
+.uploadChoicePanel button{min-height:50px;font-size:16px}
+.uploadChoicePanel #closeUploadChoice{background:#18232b;border-color:#637987;box-shadow:none}
 .doc img{width:100%;height:145px;object-fit:contain;background:#fff;border-radius:7px}
 .docHead{display:flex;align-items:center;justify-content:space-between;gap:7px;margin:7px 0}.docHead input{width:18px;height:18px;accent-color:#2999df}.docHead .downloadIcon{width:30px;height:30px;padding:0;display:flex;align-items:center;justify-content:center;font-size:21px;font-weight:800;border:0;background:transparent;box-shadow:none;border-radius:0;line-height:1}
 .docName{font-size:13px;overflow-wrap:anywhere}.docDate{font-size:11px;color:var(--muted);margin:4px 0 8px}
@@ -34,9 +44,7 @@ button:disabled{opacity:.45;cursor:default}.cameraLabel{display:inline-flex;alig
 <main>
 <header><h1>📄 TEMO — დოკუმენტები</h1><button type="button" onclick="location.href='/'">← მთავარი</button></header>
 <section class="panel">
-  <button type="button" class="cameraLabel" id="openDocumentCamera">📷 ტელეფონის კამერის გახსნა</button>
   <input id="cameraInput" type="file" accept="image/*" capture="environment">
-  <button type="button" class="cameraLabel" id="openDocumentGallery">🖼️ გალერეიდან ატვირთვა</button>
   <input id="galleryInput" type="file" accept="image/*" multiple>
   <div id="status" role="status"></div>
 </section>
@@ -48,11 +56,13 @@ button:disabled{opacity:.45;cursor:default}.cameraLabel{display:inline-flex;alig
     <button type="button" id="downloadAll" onclick="downloadAll()">ყველას ZIP-ად ჩამოტვირთვა</button>
   </div>
 </section>
-<section class="panel">
+<section class="panel" id="documentsPanel">
+  <button type="button" id="openUploadChoice" aria-label="დოკუმენტის დამატება" title="დოკუმენტის დამატება">📷</button>
   <div id="countRow"><div id="count" class="hint">დოკუმენტები: 0</div><input type="checkbox" id="selectAllDocuments" aria-label="ყველა დოკუმენტის მონიშვნა" title="ყველას მონიშვნა"><button type="button" id="deleteSelected">მონიშნულის წაშლა</button></div>
   <div id="empty">ჯერ დოკუმენტები არ არის.</div>
   <div id="documents"></div>
 </section>
+<div id="uploadChoice" role="dialog" aria-modal="true" aria-label="დოკუმენტის დამატება"><div class="uploadChoicePanel"><h3>დოკუმენტის დამატება</h3><button type="button" id="chooseCamera">📸 ფოტოს გადაღება</button><button type="button" id="chooseGallery">🖼️ გალერეიდან არჩევა</button><button type="button" id="closeUploadChoice">გაუქმება</button></div></div>
 <div id="photoViewer" role="dialog" aria-modal="true" aria-label="ფოტოს ნახვა"><button type="button" id="downloadPhotoViewer" aria-label="სურათის ჩამოტვირთვა" title="ჩამოტვირთვა">↓</button><button type="button" id="closePhotoViewer" aria-label="დახურვა">×</button><img id="photoViewerImage" alt="დოკუმენტის ფოტო"></div>
 <div id="infoOverlay" role="dialog" aria-modal="true" aria-labelledby="infoTitle"><div id="infoBox"><h2 id="infoTitle">დოკუმენტის შემოწმება</h2><img id="infoPhoto" alt="არჩეული დოკუმენტი" style="width:100%;max-height:42vh;object-fit:contain;background:#fff;border-radius:8px;margin-bottom:10px"><p id="infoCode"></p><p id="infoSize"></p><p id="infoDate"></p><div style="display:flex;gap:8px"><button type="button" id="closeInfo" style="flex:1">დატოვება</button><button type="button" id="deleteInfo" style="flex:1;border-color:#e34b4b;background:#401b20">წაშლა</button></div></div></div>
 </main>
@@ -89,14 +99,19 @@ async function upload(file,capturedAt){
  const dataUrl=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result||''));reader.onerror=()=>reject(new Error('ფოტოს წაკითხვა ვერ მოხერხდა'));reader.readAsDataURL(blob)});
  await api('documents-upload',{name:file.name||'დოკუმენტი',dataUrl,sizeBytes:blob.size,capturedAt});
 }
-$('openDocumentCamera').addEventListener('click',()=>$('cameraInput').click());
+function openUploadChoice(){$('uploadChoice').classList.add('show')}
+function closeUploadChoice(){$('uploadChoice').classList.remove('show')}
+$('openUploadChoice').addEventListener('click',openUploadChoice);
+$('chooseCamera').addEventListener('click',()=>{closeUploadChoice();$('cameraInput').click()});
+$('chooseGallery').addEventListener('click',()=>{closeUploadChoice();$('galleryInput').click()});
+$('closeUploadChoice').addEventListener('click',closeUploadChoice);
+$('uploadChoice').addEventListener('click',event=>{if(event.target===$('uploadChoice'))closeUploadChoice()});
 $('cameraInput').addEventListener('change',async event=>{
  const file=event.target.files&&event.target.files[0];event.target.value='';
  if(!file)return;
  try{const capturedAt=Date.now();status('დოკუმენტი მუშავდება და ინახება...');await upload(file,capturedAt);status('დოკუმენტი შენახულია.');await loadDocuments();}
  catch(error){status(error.message);}
 });
-$('openDocumentGallery').addEventListener('click',()=>$('galleryInput').click());
 $('galleryInput').addEventListener('change',async event=>{
  const files=Array.from(event.target.files||[]);event.target.value='';
  if(!files.length)return;
