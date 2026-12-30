@@ -2719,11 +2719,11 @@ header{
  box-shadow:none!important;right:auto!important;bottom:auto!important;top:0!important;left:0!important;
 }
 #videoCall #videoStage.remote-live #localVideo{
- position:absolute!important;z-index:4!important;right:16px!important;left:auto!important;
- top:calc(120px + env(safe-area-inset-top))!important;bottom:auto!important;
- width:29vw!important;max-width:148px!important;min-width:94px!important;
+ position:absolute!important;z-index:4!important;right:calc(16px - 3mm)!important;left:auto!important;
+ top:calc(120px + env(safe-area-inset-top) - 3mm)!important;bottom:auto!important;
+ width:calc(29vw + 6mm)!important;max-width:calc(148px + 6mm)!important;min-width:calc(94px + 6mm)!important;
  height:auto!important;aspect-ratio:3/4!important;object-fit:cover!important;
- border:2px solid rgba(255,255,255,.85)!important;border-radius:18px!important;
+ border:0!important;border-radius:18px!important;
  box-shadow:0 6px 24px rgba(0,0,0,.45)!important;
 }
 </style>
